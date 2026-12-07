@@ -378,7 +378,13 @@
       "score": 4,
       "next_review": "2027-01-03",
       "legacy_split": true,
-      "parent_id": null
+      "parent_id": null,
+      "use_case_id": "listing-things",
+      "use_case_label": "Listing things",
+      "anchor": {
+        "type": "h2-numbered",
+        "text": "Listing things"
+      }
     },
     "UN4GL5::joshi-mo-both-and": {
       "lesson_file": "grammar-index/grammar/joshimo-list-things.md",
@@ -426,7 +432,13 @@
       "score": 3,
       "next_review": "2027-01-01",
       "legacy_split": true,
-      "parent_id": null
+      "parent_id": null,
+      "use_case_id": "emphasizing-something-unexpected",
+      "use_case_label": "Emphasizing something unexpected",
+      "anchor": {
+        "type": "h2-numbered",
+        "text": "Emphasizing something unexpected"
+      }
     },
     "UN4GL5::joshi-mo-total-denial": {
       "lesson_file": "grammar-index/grammar/joshimo-list-things.md",
@@ -447,7 +459,13 @@
       ],
       "score": 3,
       "legacy_split": true,
-      "parent_id": null
+      "parent_id": null,
+      "use_case_id": "total-affirmation-or-denial-with-interrogative",
+      "use_case_label": "Total affirmation or denial (with interrogative)",
+      "anchor": {
+        "type": "h2-numbered",
+        "text": "Total affirmation or denial (with interrogative)"
+      }
     },
     "UN4GL5::yasui-nikui": {
       "lesson_file": "grammar-index/grammar/vmasuyasuidesu-nikuidesu-easy-difficult-to-do.md",
@@ -1039,7 +1057,13 @@
       ],
       "next_review": "2027-05-03",
       "legacy_split": true,
-      "parent_id": null
+      "parent_id": null,
+      "use_case_id": "乗る-get-on",
+      "use_case_label": "乗る - get on",
+      "anchor": {
+        "type": "h2-numbered",
+        "text": "乗る - get on"
+      }
     },
     "UN5GL6::noru-oriru-kara-alighting": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/noru-oriru-get-on-off.md",
@@ -1054,7 +1078,13 @@
       "weak_points": [],
       "next_review": "2027-05-03",
       "legacy_split": true,
-      "parent_id": null
+      "parent_id": null,
+      "use_case_id": "降りる-get-off",
+      "use_case_label": "降りる - get off",
+      "anchor": {
+        "type": "h2-numbered",
+        "text": "降りる - get off"
+      }
     },
     "UN5GL6::norikkaeru": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/norikaeru-to-transfer.md",
