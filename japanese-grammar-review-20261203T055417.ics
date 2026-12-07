@@ -1,0 +1,16 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Japanese Grammar Review//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20261207
+DTEND;VALUE=DATE:20261208
+SUMMARY:Japanese Grammar Review — 5 point(s)
+DESCRIPTION:かける - multi-use verb (hang/pour, attach, lock, wear, sit,
+  phone, trouble, time/money)\n寄る(よる) - to stop by\n。。。し、
+ 。。。し - conjunction\n渡る（わたる）- to cross from one side 
+ to the other/ go overseas by plane or boat\n渡す（わたす）- to hand
+  over
+UID:20261207-20261203T055417-026e0341@japanese-notes
+END:VEVENT
+END:VCALENDAR

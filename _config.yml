@@ -40,6 +40,7 @@ exclude:
   - Gemfile.lock
   - node_modules/
   - vendor/
+  - JLPT-Mock/
 
 # Encoding
 encoding: utf-8

@@ -1,0 +1,107 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Japanese Grammar Review//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20261201
+DTEND;VALUE=DATE:20261202
+SUMMARY:Japanese Grammar Review — 4 point(s)
+DESCRIPTION:V「plain」そうです / そうだ - It is said that / I hear
+ d\n。。。のに - even though\n2. V「て形」いるところです - 
+ action in progress right now\n可能形（かのうけい）- potential fo
+ rm - can
+UID:20261201-20261130T061538-c00c41dd@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20261204
+DTEND;VALUE=DATE:20261205
+SUMMARY:Japanese Grammar Review — 2 point(s)
+DESCRIPTION:ようにします - working hard on / making an effort to\nよ
+ うになります / なくなります - become able / stop being able, s
+ tart to / stop doing
+UID:20261204-20261130T061538-ca499fcd@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20261213
+DTEND;VALUE=DATE:20261214
+SUMMARY:Japanese Grammar Review — 1 point(s)
+DESCRIPTION:N1 + は  + N2 + に + V「passive form」- **N1 was V by N2**
+UID:20261213-20261130T061538-96710049@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20261227
+DTEND;VALUE=DATE:20261228
+SUMMARY:Japanese Grammar Review — 1 point(s)
+DESCRIPTION:Vて形 + くれます - Someone does something to me
+UID:20261227-20261130T061538-0e615ca3@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270101
+DTEND;VALUE=DATE:20270102
+SUMMARY:Japanese Grammar Review — 2 point(s)
+DESCRIPTION:受身形（うけみけい）- passive form\nV「dict」 こ
+ と ＋ に + なっています - It is supposed to
+UID:20270101-20261130T061538-ff004032@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270108
+DTEND;VALUE=DATE:20270109
+SUMMARY:Japanese Grammar Review — 1 point(s)
+DESCRIPTION:。。。はずです - should do/ought (logically)
+UID:20270108-20261130T061538-5d076cae@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270207
+DTEND;VALUE=DATE:20270208
+SUMMARY:Japanese Grammar Review — 1 point(s)
+DESCRIPTION:V「た・ない」ほうがいいです - give advice or sugge
+ stion to the listener
+UID:20270207-20261130T061538-21861579@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270210
+DTEND;VALUE=DATE:20270211
+SUMMARY:Japanese Grammar Review — 1 point(s)
+DESCRIPTION:**2. 特別な動詞（とくべつなどうし）- special ver
+ bs**
+UID:20270210-20261130T061538-f453e70d@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270307
+DTEND;VALUE=DATE:20270308
+SUMMARY:Japanese Grammar Review — 1 point(s)
+DESCRIPTION:V「dict」 こと ＋ に　＋ する - I decided (on my own 
+ will)
+UID:20270307-20261130T061538-9375cc0d@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270415
+DTEND;VALUE=DATE:20270416
+SUMMARY:Japanese Grammar Review — 1 point(s)
+DESCRIPTION:V dict + と - if
+UID:20270415-20261130T061538-baa07db3@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270425
+DTEND;VALUE=DATE:20270426
+SUMMARY:Japanese Grammar Review — 1 point(s)
+DESCRIPTION:V「ます形」やすいです・にくいです - easy/diffic
+ ult to do
+UID:20270425-20261130T061538-1e81dc3c@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270507
+DTEND;VALUE=DATE:20270508
+SUMMARY:Japanese Grammar Review — 1 point(s)
+DESCRIPTION:ために - for (purpose of)
+UID:20270507-20261130T061538-1fbe9cab@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270920
+DTEND;VALUE=DATE:20270921
+SUMMARY:Japanese Grammar Review — 2 point(s)
+DESCRIPTION:すぎます・すぎる - too...\nかどうか - whether or no
+ t
+UID:20270920-20261130T061538-57100e86@japanese-notes
+END:VEVENT
+END:VCALENDAR
