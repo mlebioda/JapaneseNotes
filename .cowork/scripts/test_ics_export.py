@@ -7,7 +7,9 @@ Run: python3 -m pytest test_ics_export.py -v
   or: python3 test_ics_export.py
 """
 
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import re
@@ -238,9 +240,10 @@ class TestLoadSessionPoints(unittest.TestCase):
         self.assertNotIn("Point D", all_headers)
 
     def test_missing_keys_skipped(self):
-        """Keys not in state are silently skipped."""
+        """Keys not in state are skipped (with a stderr warning)."""
         _require_module(self)
-        result = ics.load_session_points(self.state_path, ["key-A", "nonexistent-key"])
+        with contextlib.redirect_stderr(io.StringIO()):
+            result = ics.load_session_points(self.state_path, ["key-A", "nonexistent-key"])
         all_headers = []
         for headers in result.values():
             all_headers.extend(headers)
@@ -934,6 +937,50 @@ class TestUseCaseLabelsAndWeights(unittest.TestCase):
         r = self._run("--mode", "session", stdin=json.dumps(["P"]))
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self._content().count("BEGIN:VEVENT"), 0)
+
+
+class TestSessionMissingAndAliasKeys(unittest.TestCase):
+    """load_session_entries: alias resolution + stderr warning for missing keys."""
+
+    def setUp(self):
+        self.tmpdir = tempfile.mkdtemp()
+        self.state_path = os.path.join(self.tmpdir, "grammar-state.json")
+        state = _make_state({
+            "key-A": {"grammar_header": "Point A", "next_review": "2026-06-20"},
+            "P::x": {"grammar_header": "Point P", "use_case_label": "X",
+                     "next_review": "2026-06-22", "use_case_id": "x"},
+        })
+        state["key_aliases"] = {"OLD::p": "P::x"}
+        _write_json(self.state_path, state)
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.tmpdir, ignore_errors=True)
+
+    def test_missing_key_warns_on_stderr(self):
+        _require_module(self)
+        buf = io.StringIO()
+        with contextlib.redirect_stderr(buf):
+            result = ics.load_session_entries(self.state_path, ["key-A", "gone"])
+        self.assertIn("Warning: key not found in state: gone", buf.getvalue())
+        self.assertEqual(sum(len(v) for v in result.values()), 1)
+
+    def test_all_missing_empty_and_warns(self):
+        _require_module(self)
+        buf = io.StringIO()
+        with contextlib.redirect_stderr(buf):
+            result = ics.load_session_entries(self.state_path, ["gone1", "gone2"])
+        self.assertEqual(result, {})
+        self.assertIn("gone1", buf.getvalue())
+        self.assertIn("gone2", buf.getvalue())
+
+    def test_alias_key_exported_under_target(self):
+        _require_module(self)
+        buf = io.StringIO()
+        with contextlib.redirect_stderr(buf):
+            result = ics.load_session_entries(self.state_path, ["OLD::p"])
+        self.assertEqual(buf.getvalue(), "")
+        self.assertEqual(result, {"2026-06-22": [("Point P — X", 1)]})
 
 
 if __name__ == "__main__":

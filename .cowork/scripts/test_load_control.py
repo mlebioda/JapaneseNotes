@@ -1267,8 +1267,9 @@ class TestRespreadOverdue(unittest.TestCase):
         after = json.loads(state.read_text())["grammar_points"]
         for k, e in self.gp.items():
             a = after[k]
-            self.assertEqual({f: v for f, v in a.items() if f != "next_review"},
-                             {f: v for f, v in e.items() if f != "next_review"})
+            moved = ("next_review", "placed_weight")
+            self.assertEqual({f: v for f, v in a.items() if f not in moved},
+                             {f: v for f, v in e.items() if f not in moved})
             if k != "future":
                 self.assertGreater(a["next_review"], "2026-06-18")
         self.assertEqual(after["future"]["next_review"], "2026-06-30")
@@ -1280,7 +1281,7 @@ class TestRespreadOverdue(unittest.TestCase):
         self.assertEqual(len(moves), 26)
         final = dict(self.gp)
         final = {k: dict(v) for k, v in self.gp.items()}
-        for k, _, new in moves:
+        for k, _, new, _w in moves:
             final[k]["next_review"] = new.isoformat()
         counts = lc.build_day_counts(final, date(2026, 6, 18), cfg)
         for d_str, c in counts.items():
@@ -1296,8 +1297,8 @@ class TestRespreadOverdue(unittest.TestCase):
     def test_most_overdue_first_ties_by_key(self):
         cfg = lc.Config(vault_root=self.root)
         moves, _ = lc.respread_overdue(self.gp, date(2026, 6, 18), cfg)
-        order = [k for k, _, _ in moves]
-        olds = [o for _, o, _ in moves]
+        order = [m[0] for m in moves]
+        olds = [m[1] for m in moves]
         self.assertEqual(olds, sorted(olds))
         self.assertEqual(order[1:3], ["o00", "o10"])
 
@@ -1308,6 +1309,563 @@ class TestRespreadOverdue(unittest.TestCase):
              "--dry-run"], input="[]", capture_output=True, text=True)
         self.assertEqual(r.returncode, 1)
 
+
+# ===========================================================================
+# Follow-up fixes (Plans/practice-grammar-per-use-case-srs-followup-plan.md)
+# ===========================================================================
+
+LC_SCRIPT = str(_script_dir / "load-control.py")
+SM2_FIELDS = ("interval_days", "ease", "streak", "total_reviews", "last_score",
+              "last_reviewed", "score", "weak_points")
+
+
+def merge_into_file(topics, state_data, today=date(2026, 6, 18), config=None):
+    """Write state_data to a temp file, run place_topics + merge_and_write.
+    Returns (tmp_path, before_text, lines_or_exception)."""
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+        json.dump(state_data, f, ensure_ascii=False)
+        tmp = Path(f.name)
+    before = tmp.read_text()
+    gp = state_data["grammar_points"]
+    try:
+        results = lc.place_topics(topics, gp, today, config)
+        lines = lc.merge_and_write(results, gp, tmp, state_data, config)
+    except (lc.RetireError, lc.DuplicateError, lc.AliasError) as e:
+        lines = e
+    return tmp, before, lines
+
+
+def run_cli(state, *args, stdin=None, cwd=None):
+    return subprocess.run(
+        [sys.executable, LC_SCRIPT, "--state", str(state), *args],
+        input=stdin, capture_output=True, text=True, cwd=cwd,
+    )
+
+
+def child(parent, uc, lesson_file="grammar-index/grammar/p.md", **kw):
+    e = {"lesson_file": lesson_file, "grammar_header": "H", "next_review": "2026-06-25",
+         "interval_days": 4, "ease": 2.5, "streak": 1, "total_reviews": 2,
+         "last_score": 3, "use_case_id": uc, "parent_id": parent}
+    e.update(kw)
+    return e
+
+
+class TestRetireSurvivors(unittest.TestCase):
+    """(1) Re-split / legacy-group retire check."""
+
+    def test_resplit_with_new_siblings_succeeds(self):
+        gp = {"P::old-a": child("P", "old-a")}
+        topics = [
+            make_topic("P::x", use_case_id="x", parent_id="P", retires=["P::old-a"],
+                       lesson_file="grammar-index/grammar/p.md"),
+            make_topic("P::y", use_case_id="y", parent_id="P",
+                       lesson_file="grammar-index/grammar/p.md"),
+        ]
+        written, lines = run_merge(topics, gp)
+        self.assertNotIn("P::old-a", written["grammar_points"])
+        self.assertIn("retired P::old-a → 2 children", lines)
+
+    def test_resplit_without_sibling_refused(self):
+        gp = {"P::old-a": child("P", "old-a")}
+        tmp, before, res = merge_into_file(
+            [make_topic("other", retires=["P::old-a"])], {"grammar_points": gp})
+        try:
+            self.assertIsInstance(res, lc.RetireError)
+            self.assertEqual(tmp.read_text(), before)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    def test_legacy_resplit_succeeds(self):
+        lf = "grammar-index/grammar/stem.md"
+        gp = {"UN4GL9::stem::a": {"lesson_file": lf, "grammar_header": "H", "legacy_split": True,
+                                  "parent_id": None, "next_review": "2026-06-25",
+                                  "use_case_id": "a"}}
+        topics = [make_topic("UN4GL9::stem::b", lesson_file=lf, legacy_split=True,
+                             parent_id=None, use_case_id="b", retires=["UN4GL9::stem::a"])]
+        written, lines = run_merge(topics, gp)
+        self.assertNotIn("UN4GL9::stem::a", written["grammar_points"])
+        self.assertIn("UN4GL9::stem::b", written["grammar_points"])
+        self.assertIn("retired UN4GL9::stem::a → 1 children", lines)
+
+
+class TestAliasRewriteOnRetire(unittest.TestCase):
+    """(2) key_aliases values pointing at a retired key are rewritten."""
+
+    def test_alias_to_retired_child_rewritten_to_parent(self):
+        state = {"grammar_points": {"P::old-a": child("P", "old-a")},
+                 "key_aliases": {"X::q": "P::old-a"}}
+        topics = [make_topic("P::x", use_case_id="x", parent_id="P", retires=["P::old-a"],
+                             lesson_file="grammar-index/grammar/p.md")]
+        tmp, _, lines = merge_into_file(topics, state)
+        try:
+            w = json.loads(tmp.read_text())
+            self.assertEqual(w["key_aliases"]["X::q"], "P")
+            self.assertEqual(w["key_aliases"]["P::old-a"], "P")
+            self.assertIn("alias X::q → P", lines)
+            self.assertIn("alias P::old-a → P", lines)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    def test_alias_to_retired_top_level_parent_unchanged(self):
+        state = {"grammar_points": {"P": {"lesson_file": "grammar-index/grammar/p.md",
+                                          "grammar_header": "H", "next_review": "2026-06-25"}},
+                 "key_aliases": {"X::q": "P"}}
+        topics = [
+            make_topic("P::a", use_case_id="a", parent_id="P", retires=["P"],
+                       lesson_file="grammar-index/grammar/p.md"),
+            make_topic("P::b", use_case_id="b", parent_id="P",
+                       lesson_file="grammar-index/grammar/p.md"),
+        ]
+        tmp, _, lines = merge_into_file(topics, state)
+        try:
+            w = json.loads(tmp.read_text())
+            self.assertEqual(w["key_aliases"], {"X::q": "P"})
+            self.assertFalse(any(l.startswith("alias ") for l in lines))
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    def test_legacy_retire_rewrites_to_first_new_key(self):
+        lf = "grammar-index/grammar/stem.md"
+        state = {"grammar_points": {"L::stem::a": {"lesson_file": lf, "legacy_split": True,
+                                                   "parent_id": None, "use_case_id": "a",
+                                                   "next_review": "2026-06-25"}},
+                 "key_aliases": {"X::q": "L::stem::a"}}
+        topics = [
+            make_topic("L::stem::c", lesson_file=lf, legacy_split=True, use_case_id="c",
+                       retires=["L::stem::a"]),
+            make_topic("L::stem::b", lesson_file=lf, legacy_split=True, use_case_id="b",
+                       retires=["L::stem::a"]),
+        ]
+        tmp, _, lines = merge_into_file(topics, state)
+        try:
+            w = json.loads(tmp.read_text())
+            self.assertEqual(w["key_aliases"]["X::q"], "L::stem::b")
+            self.assertEqual(w["key_aliases"]["L::stem::a"], "L::stem::b")
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    def test_retire_error_leaves_aliases_unchanged(self):
+        state = {"grammar_points": {"P::old-a": child("P", "old-a")},
+                 "key_aliases": {"X::q": "P::old-a"}}
+        tmp, before, res = merge_into_file([make_topic("other", retires=["P::old-a"])], state)
+        try:
+            self.assertIsInstance(res, lc.RetireError)
+            self.assertEqual(tmp.read_text(), before)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+class TestInputKeysExcludedFromDayCounts(unittest.TestCase):
+    """(3) An input key's own old slot does not count against its day."""
+
+    def test_own_slot_not_counted(self):
+        today = date(2026, 6, 18)
+        d = "2026-06-21"
+        gp = {f"f{i}": {"next_review": d, "last_score": 3} for i in range(9)}
+        gp["K"] = {"next_review": d, "last_score": 3, "lesson_file": "x.md"}
+        results = lc.place_topics([make_topic("K", interval_days=3)], gp, today)
+        self.assertEqual(results[0][1], date(2026, 6, 21))
+
+
+class TestPlacedWeight(unittest.TestCase):
+    """(4) placed_weight stored on placement; SM-2 untouched."""
+
+    def setUp(self):
+        lc._weight_cache.clear()
+        self.root = make_vault({"grammar-index/grammar/three.md": THREE_UC})
+
+    def test_merge_writes_placed_weight(self):
+        cfg = lc.Config(vault_root=self.root)
+        gp = {"W": {"lesson_file": "grammar-index/grammar/three.md", "next_review": "2026-06-19",
+                    "interval_days": 3, "ease": 2.3, "streak": 2, "total_reviews": 5}}
+        topics = [make_topic("W", interval_days=3, lesson_file="grammar-index/grammar/three.md"),
+                  make_topic("S::a", use_case_id="a", parent_id="S",
+                             lesson_file="grammar-index/grammar/s.md")]
+        results = lc.place_topics(topics, gp, date(2026, 6, 18), cfg)
+        self.assertEqual({r[0]["key"]: r[3] for r in results}, {"W": 3, "S::a": 1})
+        written, _ = run_merge(topics, gp, config=cfg)
+        self.assertEqual(written["grammar_points"]["W"]["placed_weight"], 3)
+        self.assertEqual(written["grammar_points"]["W"]["ease"], 2.3)
+        self.assertEqual(written["grammar_points"]["S::a"]["placed_weight"], 1)
+
+    def test_respread_writes_placed_weight(self):
+        gp = {"legacy": {"lesson_file": "grammar-index/grammar/three.md",
+                         "next_review": "2026-05-01", "last_score": 4, "interval_days": 3,
+                         "ease": 2.2, "streak": 1}}
+        state = write_vault_state(self.root, gp)
+        r = run_respread(state, "2026-06-18")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        e = json.loads(state.read_text())["grammar_points"]["legacy"]
+        self.assertEqual(e["placed_weight"], 3)
+        self.assertEqual((e["ease"], e["streak"], e["interval_days"]), (2.2, 1, 3))
+
+
+def sm2(entry):
+    return {f: entry.get(f) for f in SM2_FIELDS}
+
+
+class TestDefer(unittest.TestCase):
+    """(5) --defer moves entries forward, SM-2 untouched."""
+
+    def setUp(self):
+        lc._weight_cache.clear()
+        self.root = make_vault({})
+        self.full = {f"f{i}": {"next_review": "2026-06-19", "last_score": 3} for i in range(10)}
+
+    def entry(self, nr, **kw):
+        e = {"lesson_file": "x.md", "grammar_header": "H", "next_review": nr,
+             "interval_days": 6, "ease": 2.35, "streak": 3, "total_reviews": 7,
+             "last_score": 3, "score": 3, "last_reviewed": "2026-06-10", "weak_points": ["w"]}
+        e.update(kw)
+        return e
+
+    def rules(self, holidays=()):
+        hol = self.root / ".cowork" / "progress" / "holidays.json"
+        hol.write_text(json.dumps(list(holidays)))
+        rules = self.root / ".cowork" / "progress" / "rules.json"
+        rules.write_text(json.dumps({"holidays_file": str(hol)}))
+        return str(rules)
+
+    def test_cli_sm2_untouched_and_cap_saturday_holiday(self):
+        gp = dict(self.full)
+        gp["K"] = self.entry("2026-06-15")
+        state = write_vault_state(self.root, gp)
+        r = run_cli(state, "--rules", self.rules(["2026-06-21"]), "--today", "2026-06-18",
+                    "--defer", stdin=json.dumps(["K"]))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("deferred K: 2026-06-15 → 2026-06-22", r.stdout)
+        after = json.loads(state.read_text())["grammar_points"]
+        # 06-19 full, 06-20 Saturday, 06-21 holiday -> 06-22
+        self.assertEqual(after["K"]["next_review"], "2026-06-22")
+        self.assertEqual(after["K"]["placed_weight"], 1)
+        self.assertEqual(sm2(after["K"]), sm2(gp["K"]))
+        self.assertEqual(set(after["K"]) - set(gp["K"]), {"placed_weight"})
+        for k in self.full:
+            self.assertEqual(after[k], gp[k])
+
+    def test_weak_cap_respected(self):
+        gp = {f"w{i}": {"next_review": "2026-06-19", "last_score": 1} for i in range(4)}
+        gp["K"] = self.entry("2026-06-15", last_score=2, score=2)
+        moves = lc.defer_keys(["K"], gp, date(2026, 6, 18), lc.Config())
+        self.assertEqual(moves[0][2], date(2026, 6, 21))
+
+    def test_dry_run_writes_nothing(self):
+        gp = {"K": self.entry("2026-06-15")}
+        state = write_vault_state(self.root, gp)
+        before = state.read_text()
+        r = run_cli(state, "--rules", self.rules(), "--today", "2026-06-18",
+                    "--defer", "--dry-run", stdin=json.dumps(["K"]))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("deferred K:", r.stdout)
+        self.assertEqual(state.read_text(), before)
+
+    def test_alias_resolved(self):
+        gp = {"NEW": self.entry("2026-06-15")}
+        moves = lc.defer_keys(["OLD"], gp, date(2026, 6, 18), lc.Config(), {"OLD": "NEW"})
+        self.assertEqual([m[0] for m in moves], ["NEW"])
+
+    def test_unknown_key_warns_and_all_unknown_exit_1(self):
+        gp = {"K": self.entry("2026-06-15")}
+        state = write_vault_state(self.root, gp)
+        r = run_cli(state, "--rules", self.rules(), "--today", "2026-06-18",
+                    "--defer", stdin=json.dumps(["K", "nope"]))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("key not found in state: nope", r.stderr)
+        before = state.read_text()
+        r = run_cli(state, "--rules", self.rules(), "--today", "2026-06-18",
+                    "--defer", stdin=json.dumps(["nope"]))
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(state.read_text(), before)
+
+    def test_own_slot_excluded(self):
+        gp = {f"f{i}": {"next_review": "2026-06-19", "last_score": 3} for i in range(9)}
+        gp["K"] = self.entry("2026-06-19")
+        moves = lc.defer_keys(["K"], gp, date(2026, 6, 18), lc.Config())
+        self.assertEqual(moves[0][2], date(2026, 6, 19))
+
+    def test_input_order_is_priority(self):
+        gp = {f"f{i}": {"next_review": "2026-06-19", "last_score": 3} for i in range(9)}
+        gp["A"] = self.entry("2026-06-10")
+        gp["B"] = self.entry("2026-06-12")
+        moves = lc.defer_keys(["B", "A"], gp, date(2026, 6, 18), lc.Config())
+        self.assertEqual([(m[0], m[2]) for m in moves],
+                         [("B", date(2026, 6, 19)), ("A", date(2026, 6, 21))])
+
+    def test_modes_mutually_exclusive(self):
+        state = write_vault_state(self.root, {})
+        for combo in (("--defer", "--respread-overdue"), ("--defer", "--check-duplicates"),
+                      ("--respread-overdue", "--check-duplicates")):
+            r = run_cli(state, *combo, stdin="[]")
+            self.assertEqual(r.returncode, 1, combo)
+
+    def test_dry_run_accepted_with_defer_only(self):
+        state = write_vault_state(self.root, {})
+        r = run_cli(state, "--dry-run", stdin="[]")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("--respread-overdue or --defer", r.stderr)
+
+
+class TestHolidaysFileResolution(unittest.TestCase):
+    """(7) Relative holidays_file / --rules resolved against the vault root."""
+
+    def test_relative_paths_from_unrelated_cwd(self):
+        root = make_vault({})
+        prog = root / ".cowork" / "progress"
+        (prog / "holidays.json").write_text(json.dumps(["2026-06-19"]))
+        (prog / "load-control-rules.json").write_text(
+            json.dumps({"holidays_file": ".cowork/progress/holidays.json"}))
+        state = write_vault_state(root, {})
+        with tempfile.TemporaryDirectory() as cwd:
+            # --rules left at its relative default: missing at CWD -> vault root
+            r = run_cli(state, "--today", "2026-06-18",
+                        stdin=json.dumps([make_topic("t", interval_days=1)]), cwd=cwd)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("rules file not found", r.stderr)
+        # 06-19 holiday, 06-20 Saturday -> 06-21
+        self.assertEqual(json.loads(state.read_text())["grammar_points"]["t"]["next_review"],
+                         "2026-06-21")
+
+    def test_helper(self):
+        self.assertEqual(lc.resolve_holidays_path("/abs/h.json", Path("/v")), Path("/abs/h.json"))
+        self.assertEqual(lc.resolve_holidays_path("rel/h.json", Path("/v")), Path("/v/rel/h.json"))
+        self.assertEqual(lc.resolve_holidays_path("rel/h.json", None), Path("rel/h.json"))
+
+
+class TestPayloadAliases(unittest.TestCase):
+    """(7c) Per-item "aliases" written in the same atomic write."""
+
+    def test_alias_written_with_merge(self):
+        state = {"grammar_points": {}, "key_aliases": {"A": "B"}}
+        tmp, _, lines = merge_into_file(
+            [make_topic("NEW", aliases=["UN5GL3::would-be"])], state)
+        try:
+            w = json.loads(tmp.read_text())
+            self.assertEqual(w["key_aliases"], {"A": "B", "UN5GL3::would-be": "NEW"})
+            self.assertIn("alias UN5GL3::would-be → NEW", lines)
+            self.assertNotIn("aliases", w["grammar_points"]["NEW"])
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    def test_alias_source_live_key_cli_exit_1(self):
+        root = make_vault({})
+        gp = {"LIVE": {"lesson_file": "a.md", "next_review": "2026-06-25"},
+              "K": {"lesson_file": "b.md", "next_review": "2026-06-25"}}
+        state = write_vault_state(root, gp)
+        before = state.read_text()
+        r = run_cli(state, "--rules", "/nonexistent", "--today", "2026-06-18",
+                    stdin=json.dumps([make_topic("K", lesson_file="b.md", aliases=["LIVE"])]))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("live key", r.stderr)
+        self.assertEqual(state.read_text(), before)
+
+    def test_alias_source_input_key_refused(self):
+        with self.assertRaises(lc.AliasError):
+            lc.validate_payload_aliases(
+                [make_topic("A", aliases=["B"]), make_topic("B")], {}, {})
+
+    def test_conflicting_alias_refused(self):
+        state = {"grammar_points": {}, "key_aliases": {"OLD": "OTHER"}}
+        tmp, before, res = merge_into_file([make_topic("NEW", aliases=["OLD"])], state)
+        try:
+            self.assertIsInstance(res, lc.AliasError)
+            self.assertEqual(tmp.read_text(), before)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    def test_same_alias_again_noop(self):
+        state = {"grammar_points": {"NEW": {"lesson_file": "a.md", "next_review": "2026-06-25"}},
+                 "key_aliases": {"OLD": "NEW"}}
+        tmp, _, lines = merge_into_file(
+            [make_topic("NEW", lesson_file="a.md", aliases=["OLD"])], state)
+        try:
+            self.assertEqual(json.loads(tmp.read_text())["key_aliases"], {"OLD": "NEW"})
+            self.assertFalse(any(l.startswith("alias ") for l in lines))
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    def test_bad_format_refused(self):
+        for bad in ("OLD", [""], [3]):
+            with self.assertRaises(lc.AliasError):
+                lc.validate_payload_aliases([make_topic("NEW", aliases=bad)], {}, {})
+
+    def test_retire_error_leaves_key_aliases_unchanged(self):
+        state = {"grammar_points": {"P::old-a": child("P", "old-a")},
+                 "key_aliases": {"Z": "Y"}}
+        tmp, before, res = merge_into_file(
+            [make_topic("other", aliases=["would-be"], retires=["P::old-a"])], state)
+        try:
+            self.assertIsInstance(res, lc.RetireError)
+            self.assertEqual(tmp.read_text(), before)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+GF = "grammar-index/grammar/g.md"
+
+
+class TestDuplicateGuard(unittest.TestCase):
+    """(7d) check_new_entry_conflicts / DuplicateError."""
+
+    def assert_refused(self, topics, gp, names, aliases=None):
+        state = {"grammar_points": gp}
+        if aliases is not None:
+            state["key_aliases"] = aliases
+        tmp, before, res = merge_into_file(topics, state)
+        try:
+            self.assertIsInstance(res, lc.DuplicateError)
+            self.assertIn(names, str(res))
+            self.assertEqual(tmp.read_text(), before)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    def test_same_file_same_use_case_refused(self):
+        gp = {"UN4GL1::g::a": child("UN4GL1::g", "a", lesson_file=GF)}
+        self.assert_refused(
+            [make_topic("UN5GL2::g2::a", lesson_file=GF, use_case_id="a", parent_id="UN5GL2::g2")],
+            gp, "UN4GL1::g::a")
+
+    def test_same_file_whole_topic_refused(self):
+        gp = {"UN4GL1::g": {"lesson_file": GF, "next_review": "2026-06-25"}}
+        self.assert_refused([make_topic("UN5GL2::g", lesson_file=GF)], gp, "UN4GL1::g")
+
+    def test_whole_scoped_mix_refused_both_directions(self):
+        gp = {"UN4GL1::g::a": child("UN4GL1::g", "a", lesson_file=GF)}
+        self.assert_refused([make_topic("UN5GL2::g", lesson_file=GF)], gp, "UN4GL1::g::a")
+        gp = {"UN4GL1::g": {"lesson_file": GF, "next_review": "2026-06-25"}}
+        self.assert_refused(
+            [make_topic("UN5GL2::g::b", lesson_file=GF, use_case_id="b")], gp, "UN4GL1::g")
+
+    def test_duplicates_among_new_keys_refused(self):
+        self.assert_refused([make_topic("A", lesson_file=GF), make_topic("B", lesson_file=GF)],
+                            {}, "'A'")
+
+    def test_split_allowed(self):
+        gp = {"P": {"lesson_file": GF, "next_review": "2026-06-25"}}
+        topics = [make_topic("P::a", lesson_file=GF, use_case_id="a", parent_id="P", retires=["P"]),
+                  make_topic("P::b", lesson_file=GF, use_case_id="b", parent_id="P")]
+        written, _ = run_merge(topics, gp)
+        self.assertEqual(sorted(written["grammar_points"]), ["P::a", "P::b"])
+
+    def test_resplit_allowed(self):
+        gp = {"P::a": child("P", "a", lesson_file=GF), "P::b": child("P", "b", lesson_file=GF)}
+        topics = [make_topic("P::a2", lesson_file=GF, use_case_id="a2", parent_id="P",
+                             retires=["P::a"])]
+        written, _ = run_merge(topics, gp)
+        self.assertEqual(sorted(written["grammar_points"]), ["P::a2", "P::b"])
+
+    def test_new_legacy_key_allowed(self):
+        gp = {"L::g::x": {"lesson_file": GF, "legacy_split": True, "parent_id": None,
+                          "next_review": "2026-06-25"}}
+        written, _ = run_merge([make_topic("L::g::y", lesson_file=GF, legacy_split=True,
+                                           parent_id=None)], gp)
+        self.assertIn("L::g::y", written["grammar_points"])
+
+    def test_alias_source_key_refused(self):
+        self.assert_refused([make_topic("OLD", lesson_file="other.md")], {}, "OLD",
+                            aliases={"OLD": "NEW"})
+
+    def test_existing_key_rescored_never_triggers(self):
+        gp = {"A": {"lesson_file": GF, "next_review": "2026-06-25"},
+              "B": {"lesson_file": GF, "next_review": "2026-06-25"}}
+        written, _ = run_merge([make_topic("A", lesson_file=GF), make_topic("B", lesson_file=GF)], gp)
+        self.assertEqual(sorted(written["grammar_points"]), ["A", "B"])
+
+    def test_cli_exit_1(self):
+        root = make_vault({})
+        state = write_vault_state(root, {"UN4GL1::g": {"lesson_file": GF,
+                                                        "next_review": "2026-06-25"}})
+        before = state.read_text()
+        r = run_cli(state, "--rules", "/nonexistent", "--today", "2026-06-18",
+                    stdin=json.dumps([make_topic("UN5GL2::g", lesson_file=GF)]))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("UN4GL1::g", r.stderr)
+        self.assertEqual(state.read_text(), before)
+
+
+def current_like_gp():
+    """Fixture modelled on the real state: four legacy groups + normal entries."""
+    gp = {}
+    groups = {
+        "ikoukei": ["group-1", "group-2", "group-3"],
+        "tara": ["verb", "i-adj", "na-adj-n"],
+        "tsumori": ["affirmative", "negative"],
+        "yotei": ["noun", "verb"],
+    }
+    for stem, parts in groups.items():
+        for p in parts:
+            gp[f"UN4GL5::{stem}-{p}"] = {
+                "lesson_file": f"grammar-index/grammar/{stem}.md", "legacy_split": True,
+                "parent_id": None, "next_review": "2026-06-25"}
+    gp["UN4GL5::joshi-mo-listing"] = {
+        "lesson_file": "grammar-index/grammar/joshimo.md", "legacy_split": True,
+        "parent_id": None, "use_case_id": "listing", "next_review": "2026-06-25"}
+    gp["UN4GL5::joshi-mo-both"] = {
+        "lesson_file": "grammar-index/grammar/joshimo.md", "legacy_split": True,
+        "parent_id": None, "use_case_id": "both", "next_review": "2026-06-25"}
+    gp["UN4GL6::mada"] = {"lesson_file": "grammar-index/grammar/mada.md",
+                          "next_review": "2026-06-25"}
+    gp["UN4GL7::p::a"] = child("UN4GL7::p", "a", lesson_file="grammar-index/grammar/p7.md")
+    gp["UN4GL7::p::b"] = child("UN4GL7::p", "b", lesson_file="grammar-index/grammar/p7.md")
+    gp["UN4GL14::teineigo-polite-expressions"] = {
+        "lesson_file": "grammar-index/grammar/teineigo-polite-expressions.md",
+        "next_review": "2026-06-25"}
+    return gp
+
+
+class TestCheckDuplicates(unittest.TestCase):
+    """(7e) --check-duplicates read-only audit."""
+
+    def test_current_like_clean(self):
+        self.assertEqual(lc.find_duplicates(current_like_gp()), [])
+        root = make_vault({})
+        state = write_vault_state(root, current_like_gp())
+        before = state.read_text()
+        r = run_cli(state, "--check-duplicates")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout, "")
+        self.assertEqual(state.read_text(), before)
+
+    def test_injected_duplicate_exit_2(self):
+        gp = current_like_gp()
+        gp["UN5GL11::mada"] = {"lesson_file": "grammar-index/grammar/mada.md",
+                               "next_review": "2026-06-25"}
+        gp["UN5GL9::p::a"] = child("UN5GL9::p", "a", lesson_file="grammar-index/grammar/p7.md")
+        gp["UN5GL9::whole"] = {"lesson_file": "grammar-index/grammar/p7.md",
+                               "next_review": "2026-06-25"}
+        root = make_vault({})
+        state = write_vault_state(root, gp)
+        before = state.read_text()
+        r = run_cli(state, "--check-duplicates")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("DUPLICATE grammar-index/grammar/mada.md [whole]: UN4GL6::mada, UN5GL11::mada",
+                      r.stdout)
+        self.assertIn("DUPLICATE grammar-index/grammar/p7.md [a]: UN4GL7::p::a, UN5GL9::p::a",
+                      r.stdout)
+        self.assertIn("DUPLICATE grammar-index/grammar/p7.md [whole/scoped mix]:", r.stdout)
+        self.assertEqual(state.read_text(), before)
+
+    def test_mixed_legacy_and_normal_reported(self):
+        gp = current_like_gp()
+        gp["UN5GL3::tara"] = {"lesson_file": "grammar-index/grammar/tara.md",
+                              "next_review": "2026-06-25"}
+        groups = lc.find_duplicates(gp)
+        self.assertEqual([g[0] for g in groups], ["grammar-index/grammar/tara.md"])
+
+
+class TestAlsoLessonsUnion(unittest.TestCase):
+    """(13-prep) also_lessons on an existing entry is unioned, not skipped."""
+
+    def test_union_appends(self):
+        gp = {"K": {"lesson_file": GF, "next_review": "2026-06-25", "also_lessons": ["UN5GL1"],
+                    "ease": 2.5}}
+        written, _ = run_merge([make_topic("K", lesson_file=GF,
+                                           also_lessons=["UN5GL1", "UN4GL9"])], gp)
+        self.assertEqual(written["grammar_points"]["K"]["also_lessons"], ["UN5GL1", "UN4GL9"])
+
+    def test_union_creates_field(self):
+        gp = {"K": {"lesson_file": GF, "next_review": "2026-06-25"}}
+        written, _ = run_merge([make_topic("K", lesson_file=GF, also_lessons=["UN4GL9"])], gp)
+        self.assertEqual(written["grammar_points"]["K"]["also_lessons"], ["UN4GL9"])
 
 if __name__ == "__main__":
     unittest.main()

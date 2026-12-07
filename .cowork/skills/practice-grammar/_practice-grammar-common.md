@@ -47,10 +47,19 @@ frontmatter}` (or a skip signal, per the container-file guard below).
   **Metadata-driven exercise generation** (defined in
   `scheduled-grammar-practice.md`, the only current consumer of these
   fields).
-- **Container-file guard**: if the file contains a `## Sub-topics` heading,
-  it is a container file — skip the entry with a warning naming the file
-  (e.g. `Skipped <file> — container file, no drillable content.`). Container
-  files are never drilled.
+- **Container-file guard**: run
+  `python3 .cowork/scripts/use-cases.py container "<file>"` — the single
+  source for this check (it prints `true` or `false`). A **pure container**
+  (`true`) has a `## Sub-topics` H2 and none of: a `## Structure` H2, a
+  `## Examples` H2, or a numbered `## N.` H2.
+  - `true` → skip the entry with the warning
+    `Skipped <file> — container file, no drillable content.` Pure
+    containers are never drilled.
+  - `false` → the file is drillable, even when it also has `## Sub-topics`
+    (e.g. `teineigo-polite-expressions.md`, which has its own
+    `## Structure` and `## Examples`). Its `body_text` **excludes** the
+    `## Sub-topics` section: the linked sub-topics are drilled through their
+    own entries.
 - `grammar_header` = the file's H1 (`# <pattern>` line). If the H1 text
   differs from the entry's stored `grammar_header`, print a warning (e.g.
   `grammar_header mismatch for <file> — using file H1.`) but continue using
@@ -60,7 +69,7 @@ frontmatter}` (or a skip signal, per the container-file guard below).
     H1) + `## Structure` + `## Examples` + `## Use Cases` (if present) +
     every numbered `## N. …` section (if present) + `## Notes` (if present)
     + `## Register` (if present) + `## Often confused with` (if present).
-    Exclude the YAML frontmatter block and `## See also`.
+    Exclude the YAML frontmatter block, `## Sub-topics` and `## See also`.
   - **Scoped entry** — only the anchored section (see below).
 
 ### Scope dispatch
@@ -85,22 +94,28 @@ scoped entry:
 1. Print `Anchor "<anchor.text>" not found in <lesson_file> — using the whole topic for this session.`
 2. Use the whole-topic body for this session only. Still generate exactly 1
    exercise, and still record the score against the scoped entry's own key.
-3. **Re-split offer.** If **every** scoped sibling of the same `parent_id`
-   that is in this session failed to resolve, after the session's
-   persistence step:
+3. **Re-split offer.** If **every** scoped entry of the same **sibling
+   group** (see **Grammar point ID** → Sibling group) that is in this
+   session failed to resolve, after the session's persistence step:
    1. Run `python3 .cowork/scripts/use-cases.py list "<lesson_file>"`.
    2. Print the new use-case list (one `use_case_id — label` line each) and
       ask `Re-split <grammar_header> into these <K> entries? (y/n)`.
-   3. On `y`: build one new child per listed use case with key
-      `<parent_id>::<use_case_id>`. Each new child inherits `ease`,
-      `interval_days`, `streak`, `total_reviews`, `weak_points`,
+   3. On `y`: build one new child per listed use case. Key and identity
+      fields follow **Grammar point ID** → New child of a sibling group:
+      `<parent_id>::<use_case_id>` for a `parent_id` group;
+      `<lesson-code>::<file-stem>::<use_case_id>` with `legacy_split: true`
+      and `parent_id: null` for a legacy group. Each new child inherits
+      `ease`, `interval_days`, `streak`, `total_reviews`, `weak_points`,
       `last_reviewed`, `last_score`, `score` and `next_review` from the
       old child with the same `use_case_id`; if no old child has that id,
       from the most mature old sibling (highest `interval_days`, then
       highest `total_reviews`). Write them with one `load-control.py` call
       whose first element carries `"retires": [<every old child key whose
       key is not reused>]` (see `practice-grammar-srs.md` → **Split
-      algorithm** for the payload shape). On `n`: change nothing.
+      algorithm** for the payload shape). Re-splitting a legacy child
+      retires it: `load-control.py` accepts the retirement because the new
+      `legacy_split` children share its `lesson_file`. On `n`: change
+      nothing.
 
 ---
 
@@ -156,12 +171,17 @@ When to run it depends on the entry kind:
     retire/inherit (`practice-grammar-srs.md` → **Split algorithm**).
 - **Scoped entry** — never re-extract for splitting. Run `list` only to
   compare the sibling set: for every returned `use_case_id` that is not the
-  `use_case_id` of an existing entry with the same `parent_id`, print the
+  `use_case_id` of an existing entry in the same **sibling group** (see
+  **Grammar point ID** → Sibling group), print the
   **Q6 warning** `New use case '<label>' found in <file> — create entry? (y/n)`.
-  On `y`, create a fresh child `<parent_id>::<use_case_id>` with the
-  first-review rules (`interval_days: 1`, `ease: 2.5`, `streak: 0`,
-  `total_reviews: 0`, identity fields from the `list` output, `parent_id`
-  = the siblings' `parent_id`), and schedule it via `load-control.py` with
+  On `y`, create a fresh child with the first-review rules
+  (`interval_days: 1`, `ease: 2.5`, `streak: 0`, `total_reviews: 0`,
+  `use_case_id`/`use_case_label`/`anchor` from the `list` output). Its key
+  and remaining identity fields follow **Grammar point ID** → New child of
+  a sibling group (`<parent_id>::<use_case_id>` with the siblings'
+  `parent_id`, or, for a legacy group,
+  `<lesson-code>::<file-stem>::<use_case_id>` with `legacy_split: true`
+  and `parent_id: null`). Schedule it via `load-control.py` with
   `interval_days: 1` (it is drilled at its next review, not in this session).
   On `n`, do nothing. Ask at most once per new label per session.
 - **Legacy hand-split entry** — never extracted, never split.
@@ -202,21 +222,20 @@ extractions nest under the same prefix).
   check needed.
 
 **Container-file guard.** For any point where the check above found a
-wikilink match, before finalizing `extracted_file_path`, open the target
-file and check whether it contains a `## Sub-topics` heading — the exact
-container-file signature already defined above for the "Loading an
-extracted grammar file" routine (reuse that check verbatim; do not invent a
-second one). This is a lightweight read — open the file and check for
-heading presence only; it does **not** parse frontmatter or assemble
-`body_text` (that heavier work is exclusive to "Loading an extracted
-grammar file", used only when `scheduled-grammar-practice` actually drills
-the point later).
+wikilink match, before finalizing `extracted_file_path`, run
+`python3 .cowork/scripts/use-cases.py container "<file>"` on the target
+file — the same pure-container check defined above for the "Loading an
+extracted grammar file" routine (reuse it verbatim; do not invent a second
+one). It does **not** parse frontmatter or assemble `body_text` (that
+heavier work is exclusive to "Loading an extracted grammar file", used only
+when `scheduled-grammar-practice` actually drills the point later).
 
-- If `## Sub-topics` **is present**: discard the match — set
+- Output `true` (pure container): discard the match — set
   `extracted_file_path = null` and fall back to ordinary lesson-file linking
   for that point, exactly as if no wikilink had been detected. Never leave
   the point silently unlinked.
-- If `## Sub-topics` **is absent**: keep `extracted_file_path` as captured.
+- Output `false` (drillable, with or without `## Sub-topics`): keep
+  `extracted_file_path` as captured.
 
 ### Vocab pool (`# ごい` and `# ひょうげん`)
 
@@ -285,6 +304,32 @@ its own SM-2 state and `next_review` (per-use-case SRS — supersedes the older
 `anchor` and anchor resolution; `load-control.py`'s `entry_weight`
 implements entry weight. Never compute these by hand.
 
+**Sibling group** (used everywhere: scope ordering, the OVERDUE and TODAY
+cut-offs, batch split, sibling distractors, the re-split offer and the Q6
+check).
+
+- Entries that share a non-null `parent_id` form one group.
+- Otherwise, entries with `legacy_split: true` that share a `lesson_file`
+  form one group (their `parent_id` is null).
+- Every other entry is a group of its own.
+
+**New child of a sibling group** (re-split offer, Q6 new use case).
+
+- `parent_id` group → key `<parent_id>::<use_case_id>`, `parent_id` = the
+  siblings' `parent_id`.
+- Legacy group → key `<lesson-code>::<file-stem>::<use_case_id>`, where
+  `<lesson-code>` is the key prefix before the first `::` of the existing
+  siblings (if the siblings disagree, use the alphabetically first one) and
+  `<file-stem>` is the `lesson_file` basename without `.md`. Example:
+  sibling `UN4GL5::joshi-mo-listing` with `lesson_file`
+  `grammar-index/grammar/joshimo-list-things.md` → new child
+  `UN4GL5::joshimo-list-things::<use_case_id>`. Set `legacy_split: true`,
+  `parent_id: null`, `anchor`, `use_case_id`, `use_case_label` (plus
+  `lesson_file` and `grammar_header` copied from a sibling).
+- **Never emit a key containing `null::`.** If a key would start with or
+  contain `null::` (a null `parent_id` used as a prefix), stop and use the
+  legacy-group rule above instead.
+
 **Write-once identity fields.** `lesson_file`, `grammar_header`,
 `use_case_id`, `use_case_label`, `anchor` and `parent_id` are set when the
 entry is created and never overwritten afterwards (`load-control.py`
@@ -297,11 +342,25 @@ copies them for new entries and backfills one only when it is absent).
   `UN4GL5::tara-i-adj`). Set once by
   `.cowork/scripts/migrate-grammar-state.py`, with `parent_id: null`.
 - `also_lessons: ["<lesson-code>", …]` — on a merged cross-lesson duplicate
-  survivor, the lesson codes of the keys that were merged into it. A lesson
-  listed here counts as covered by that entry.
-- Top-level `key_aliases: {"<old key>": "<survivor key>"}` (next to
-  `grammar_points`) — old keys removed by the duplicate merge. Any lookup by
-  key (jlpt-mock `mapped_ids`, a user naming an old key) resolves through it.
+  survivor, the lesson codes of the keys that were merged into it; also
+  appended by `lesson-grammar-practice`'s `same-file` classification
+  (`load-control.py` unions it on existing entries). A lesson listed here
+  counts as covered by that entry.
+- `placed_weight` — the entry weight `load-control.py` used when it last
+  placed `next_review` (Step B, `--respread-overdue`, `--defer`, holiday
+  cascade). Used only for the TODAY-flow drift line; absent on entries not
+  placed since it was introduced.
+- Top-level `key_aliases: {"<old key>": "<target key>"}` (next to
+  `grammar_points`) — old keys removed by the duplicate merge, keys of
+  retired entries (`load-control.py` rewrites aliases on retire) and
+  would-be keys registered through a Step B item's `"aliases"` list. Any
+  lookup by key (jlpt-mock `mapped_ids`, a user naming an old key) resolves
+  through it. Skills never write `key_aliases` directly.
+- **Duplicate invariant.** One (`lesson_file`, `use_case_id`) = one live
+  entry, and a file never has a whole-topic entry next to scoped entries.
+  `legacy_split` entries are exempt. `load-control.py` refuses a new entry
+  that breaks this (`DuplicateError`, exit 1, nothing written) and
+  `load-control.py --check-duplicates` audits the state.
 
 ---
 

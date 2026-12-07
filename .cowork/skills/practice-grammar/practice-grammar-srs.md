@@ -64,7 +64,7 @@ Read the file (create with `{"grammar_points": {}}` if missing). For each entry 
 | 3     | `max(1, round(interval * ease))`             | unchanged          | +1              |
 | 4     | `max(1, round(interval * ease * 1.3))`       | `ease + 0.15`      | +1              |
 
-- **First-review rule:** if the entry's `streak` was 0 before this review **and** the entry is not a split child, force `interval_days = 4` (score ≥ 2 only; a score-1 first review still resets to 1 per the table). Split children never get this rule — they inherit the parent's history.
+- **First-review rule:** if the entry's `streak` was 0 before this review, force `interval_days = 4` (score ≥ 2 only; a score-1 first review still resets to 1 per the table). This applies to every entry, split children included. The only exemption is the split itself (**Split algorithm** step 2), where children are scored on the parent's copied history.
 - Set `last_reviewed = today`, `last_score = score`, `score = score`, `total_reviews += 1`.
 - Merge weak_points: union with existing `weak_points`, deduped, keep most recent 5.
 - Never compute `next_review` here — `load-control.py` places it (Step B).
@@ -77,8 +77,8 @@ Applies when a whole-topic entry (no `use_case_id`, no `legacy_split`) was drill
 2. **Build each child** (one per use case, key `<parent_key>::<use_case_id>`):
    - Copy from the parent: `ease`, `interval_days`, `streak`, `total_reviews`, `weak_points`, `lesson_file`, `grammar_header`.
    - Set `parent_id = <parent_key>`, `use_case_id`, `use_case_label`, `anchor` (from the `list` output).
-   - Apply the child's own score with the SM-2 table above (no first-review rule), then set `last_reviewed`, `last_score`, `score`, `total_reviews += 1`, and merge the child's weak_points into the copied list (dedupe, keep most recent 5).
-3. **Write** the children together with the session's other entries in the single Step B `load-control.py` call. Children are **not** written in Step A — they are new keys, so `load-control.py` creates them from the payload (all fields below are copied for new entries). The **first** child element carries `"retires": ["<parent_key>"]`. `load-control.py` then deletes the parent only if at least one child is present after the merge; otherwise it refuses with exit 1 and writes nothing (report the error and stop — no `.ics`).
+   - Apply the child's own score with the SM-2 table above (no first-review rule at the split itself — at later reviews the rule applies normally), then set `last_reviewed`, `last_score`, `score`, `total_reviews += 1`, and merge the child's weak_points into the copied list (dedupe, keep most recent 5).
+3. **Write** the children together with the session's other entries in the single Step B `load-control.py` call. Children are **not** written in Step A — they are new keys, so `load-control.py` creates them from the payload (all fields below are copied for new entries). The **first** child element carries `"retires": ["<parent_key>"]`. `load-control.py` then deletes the parent only if at least one child is present after the merge; otherwise it refuses with exit 1 and writes nothing (report the error, no `.ics`; follow **Recovery after exit 1** in Step B).
 4. **Calendar:** pass the **child** keys (never the retired parent key) to `ics-export.py --mode session`.
 
 The same mechanism (children + `"retires"`) is used for the re-split offer after an unresolved anchor (`_practice-grammar-common.md` → **Scope dispatch**) and for split-on-re-run in `lesson-grammar-practice.md`.
@@ -122,6 +122,10 @@ Build one JSON array element per entry to place:
 
   Omit `use_case_id`/`use_case_label`/`anchor`/`parent_id` for a new single-use-case point. `"retires"` appears only on the first child of a split.
 
+- **Optional item fields** (any element):
+  - `"also_lessons": ["<lesson-code>", …]` — on an existing entry `load-control.py` appends the codes that are not there yet (union, existing order kept); on a new entry it is copied. Used by `lesson-grammar-practice.md`'s `same-file` row.
+  - `"aliases": ["<old key>", …]` — each listed key becomes `key_aliases[<old key>] = <this element's key>` in the same write as the merge. Refused (exit 1, nothing written) if an old key is a live key in `grammar_points`, an input key of the same call, or already aliased to a different target; already aliased to the same target is a no-op. Must be a list of non-empty strings. The skill never writes `key_aliases` itself.
+
 Run:
 
 ```bash
@@ -131,7 +135,21 @@ echo '<json_array>' | python3 .cowork/scripts/load-control.py \
   --today <today_ISO>
 ```
 
-The script places every element on a date (weighted DAILY_CAP / WEAK_CAP, Saturdays and holidays skipped, unbounded forward search), writes `next_review`, creates new entries, backfills absent identity fields on existing entries, and applies `"retires"`. Step A must complete (file written and closed) before Step B runs. The script prints one placement line per key plus `retired <key> → <n> children` per retired parent — use them in the session output. Exit 1 means nothing was written: print the stderr message and stop (do not write the `.ics`).
+The script places every element on a date (weighted DAILY_CAP / WEAK_CAP, Saturdays and holidays skipped, unbounded forward search), writes `next_review` and `placed_weight`, creates new entries, backfills absent identity fields on existing entries, unions `also_lessons`, writes `"aliases"`, and applies `"retires"` (rewriting `key_aliases` values that point at a retired key). Step A must complete (file written and closed) before Step B runs. The script prints one placement line per key, `alias <old> → <new>` per alias written or rewritten, and `retired <key> → <n> children` per retired key — use them in the session output.
+
+**Exit 1 causes** (Step B wrote nothing in every case; the reason is on stderr):
+
+- `RetireError` — a retired key is an input key, is missing, or has no surviving child/sibling after the merge.
+- `DuplicateError` — a **new** key would duplicate a live entry: same `lesson_file` and `use_case_id`, a whole-topic entry next to scoped entries of the same file (either direction), or the new key is an alias source in `key_aliases`. The message names the conflicting existing key. Exempt: entries retired in the same call (split, re-split) and new `legacy_split` keys. Existing keys being re-scored never trigger it.
+- Alias validation — an `"aliases"` entry is malformed, is a live key or input key, or conflicts with an existing alias.
+- Placement failure, malformed input.
+
+**Recovery after exit 1:**
+
+1. Step A's SM-2 updates are already on disk; only `next_review` is stale (still the old date). Nothing from Step B is on disk.
+2. Print the stderr message. Fix the input (e.g. for `DuplicateError` re-classify the point onto the named existing entry; for an alias error drop or correct the alias) and re-run **Step B only**, with the same topic JSON apart from the fix. Never re-run Step A — that would apply SM-2 a second time.
+3. Do not write the `.ics` until Step B succeeds.
+4. If the session must be abandoned instead: ask the user for permission, then run `git restore .cowork/progress/grammar-state.json`. Warn first that this also discards any other uncommitted changes to the state file.
 
 Keep JSON pretty-printed with 2-space indent so diffs are readable.
 
@@ -145,7 +163,7 @@ No transcript file is written — the state JSON is the only output of a session
 
 After every session, write a new timestamped file `japanese-grammar-review-<YYYYMMDDTHHMMSS>.ics` at the vault root. Each session file is self-contained — only the entries practiced this session are included. The user imports the new file after each session; old files are left untouched and do not need to be deleted. This is the only file Claude writes outside `.cowork/progress/`.
 
-**Only include entries practiced in the current session** — not everything in the JSON. After a split, include the **child** keys, never the retired parent key (the script silently skips missing keys, so a parent key would produce an empty calendar).
+**Only include entries practiced in the current session** — not everything in the JSON. After a split, include the **child** keys, never the retired parent key (the script resolves `key_aliases`, then skips a still-missing key with `Warning: key not found in state: <key>` on stderr, so a retired parent key would produce an empty calendar).
 
 Rules (implemented by `ics-export.py`):
 - One VEVENT per date (all-day, `DTSTART;VALUE=DATE:YYYYMMDD`, no time zone).

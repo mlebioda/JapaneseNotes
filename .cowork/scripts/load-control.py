@@ -17,23 +17,50 @@ placed on an otherwise empty day.
 
 Interface (normal mode):
   - stdin: JSON array of fully computed topic updates from the current session.
-    Each element may carry "retires": ["<key>", …] — those keys are deleted
-    after the merge (refused if a retired key is also an input key, is missing
-    from the state, or has no children present after the merge).
+    Each element may carry:
+      "retires": ["<key>", …] — deleted after the merge; refused if a retired
+        key is also an input key, is missing from the state, or has no
+        survivor (retire_survivors: children, else same-parent_id siblings,
+        else same-lesson_file legacy_split siblings). key_aliases values
+        pointing at a retired key are rewritten (see merge_and_write).
+      "aliases": ["<old key>", …] — key_aliases[<old key>] = item key, in the
+        same write (validate_payload_aliases).
+      "also_lessons": [...] — copied on new entries, unioned on existing ones.
+    New keys pass the duplicate guard (check_new_entry_conflicts).
+    Input keys' own old slots are excluded from the day counts.
+    Every placed entry gets placed_weight = the weight used for placement.
   - --state PATH: path to grammar-state.json (default: .cowork/progress/grammar-state.json)
-  - --rules PATH: path to load-control-rules.json
+  - --rules PATH: path to load-control-rules.json (relative: CWD first, then
+    the vault root). A relative holidays_file is resolved against the vault root.
   - --today DATE: override today's date (ISO format, for testing)
   - --vault-root PATH: vault root for resolving lesson_file (default: the
     parent of the .cowork/ directory that contains --state)
-  - stdout: placement summary
-  - exit 0 on success, 1 on error (errors to stderr, nothing written)
+  - stdout: placement summary (+ "alias <old> → <new>", "retired <key> → N children")
+  - exit 0 on success, 1 on error (RetireError, DuplicateError, AliasError,
+    PlacementError, bad input — errors to stderr, nothing written)
 
-One-time spread mode:
+Spread mode (reusable recovery tool after missed days):
   --respread-overdue [--dry-run]
     Re-places every entry with next_review < today, most overdue first
     (ties by key), from tomorrow onward, honouring weighted DAILY_CAP /
-    WEAK_CAP, Saturdays and holidays. Changes ONLY next_review. --dry-run
-    prints the per-day table and writes nothing. No stdin.
+    WEAK_CAP, Saturdays and holidays. Changes ONLY next_review (+
+    placed_weight). --dry-run prints the per-day table and writes nothing.
+    No stdin.
+
+Defer mode:
+  --defer [--dry-run]
+    stdin: JSON array of keys (priority order; resolved via key_aliases;
+    unknown keys warned and skipped; all unknown -> exit 1). Their own slots
+    are excluded, then each is placed from tomorrow onward under the caps.
+    Writes ONLY next_review and placed_weight — never SM-2 fields. Prints
+    "deferred <key>: <old> → <new>".
+
+Audit mode:
+  --check-duplicates
+    Read-only. Prints one "DUPLICATE <lesson_file> [<label>]: k1, k2" line
+    per group (find_duplicates). Exit 0 clean, 2 duplicates found. No stdin.
+
+--respread-overdue, --defer and --check-duplicates are mutually exclusive.
 """
 
 import argparse
@@ -224,6 +251,34 @@ class PlacementError(Exception):
     """No valid day found within MAX_SEARCH_DAYS."""
 
 
+class DuplicateError(Exception):
+    """A new entry would duplicate a live entry — nothing is written."""
+
+
+class AliasError(Exception):
+    """A per-item "aliases" request failed validation — nothing is written."""
+
+
+# --- Path resolution ---
+def resolve_holidays_path(holidays_file, vault_root=None, prefer_cwd=False) -> Path:
+    """
+    Resolve a (possibly relative) path from the rules file.
+
+    - Absolute paths are returned unchanged.
+    - Relative paths are joined to vault_root when it is not None; without a
+      vault_root they are left relative (resolved against CWD).
+    - prefer_cwd=True (used for --rules): a relative path that exists at CWD
+      is kept as is (backward compatibility); only when it is missing at CWD
+      is it joined to vault_root.
+    """
+    p = Path(holidays_file)
+    if p.is_absolute() or vault_root is None:
+        return p
+    if prefer_cwd and p.exists():
+        return p
+    return Path(vault_root) / p
+
+
 # --- Entry weight ---
 _uc_module = None
 _weight_cache: dict = {}
@@ -412,13 +467,18 @@ def place_topics(
     """
     Place all session topics onto review dates respecting weighted caps.
 
-    Returns list of (topic_dict, placed_date, raw_date_or_None) tuples.
+    Returns list of (topic_dict, placed_date, raw_date_or_None, weight) tuples.
+    `weight` is the entry weight used for placement (stored as placed_weight).
+
+    Keys about to be retired AND the input keys themselves are excluded from
+    the existing day counts (an input key's old slot is being replaced).
     """
     if config is None:
         config = Config()
 
     retiring = set(collect_retires(topics))
-    day_counts = build_day_counts(grammar_points, today, config, exclude=retiring)
+    exclude = retiring | {t["key"] for t in topics}
+    day_counts = build_day_counts(grammar_points, today, config, exclude=exclude)
 
     # Weak topics placed first: score 1 -> 2 -> 3 -> 4
     sorted_topics = sorted(topics, key=lambda t: t.get("score", 3))
@@ -440,7 +500,7 @@ def place_topics(
             candidate, is_weak, day_counts, today, config, weight
         )
         _add_to_counts(day_counts, placed_date, weight, is_weak)
-        results.append((topic, placed_date, candidate if shifted else None))
+        results.append((topic, placed_date, candidate if shifted else None, weight))
 
     return results
 
@@ -466,6 +526,178 @@ def children_of(parent_key: str, grammar_points: dict) -> list:
     ]
 
 
+def retire_survivors(key: str, retired_entry: dict, merged: dict, exclude=None) -> list:
+    """
+    Keys that survive the retirement of `key` (pre-merge entry `retired_entry`).
+
+    1. children_of(key, merged) if non-empty (split of a whole-topic parent);
+    2. else, if retired_entry.parent_id is set: other keys in `merged` with
+       the same parent_id (re-split of a child);
+    3. else, if retired_entry.legacy_split: other legacy_split keys with the
+       same lesson_file (re-split inside a legacy hand-split group).
+    Keys in `exclude` (e.g. every key retired in this call) never count.
+    An empty list means the retirement must be refused (RetireError).
+    """
+    exclude = set(exclude or ()) | {key}
+    kids = [k for k in children_of(key, merged) if k not in exclude]
+    if kids:
+        return kids
+    pid = retired_entry.get("parent_id")
+    if pid:
+        return [k for k, e in merged.items()
+                if k not in exclude and e.get("parent_id") == pid]
+    if retired_entry.get("legacy_split"):
+        lf = retired_entry.get("lesson_file")
+        return [k for k, e in merged.items()
+                if k not in exclude and e.get("legacy_split")
+                and e.get("lesson_file") == lf]
+    return []
+
+
+def validate_payload_aliases(topics: list, grammar_points: dict, aliases: dict) -> list:
+    """
+    Validate the optional per-item "aliases" lists of a Step B payload.
+
+    Each listed alias source S becomes key_aliases[S] = item["key"]. Refused
+    (AliasError) when S is not a non-empty string, `aliases` is not a list,
+    S is a live key in grammar_points, S is an input key of the same call,
+    S is already aliased to a different target, or S is listed twice with
+    different targets. S already aliased to the same target is a no-op.
+
+    Returns the list of (source, target) pairs to write (no-ops excluded).
+    """
+    input_keys = {t["key"] for t in topics}
+    pending = {}
+    for t in topics:
+        if "aliases" not in t:
+            continue
+        lst = t["aliases"]
+        if not isinstance(lst, list):
+            raise AliasError(f"'aliases' of {t['key']!r} must be a list")
+        for src in lst:
+            if not isinstance(src, str) or not src.strip():
+                raise AliasError(f"'aliases' of {t['key']!r} must contain non-empty strings")
+            target = t["key"]
+            if src in grammar_points:
+                raise AliasError(f"alias source {src!r} is a live key in the state")
+            if src in input_keys:
+                raise AliasError(f"alias source {src!r} is an input key of this call")
+            existing = aliases.get(src)
+            if existing is not None and existing != target:
+                raise AliasError(
+                    f"alias source {src!r} already points at {existing!r}, not {target!r}")
+            if src in pending and pending[src] != target:
+                raise AliasError(
+                    f"alias source {src!r} listed for both {pending[src]!r} and {target!r}")
+            if existing == target:
+                continue
+            pending[src] = target
+    return list(pending.items())
+
+
+def _is_whole(entry: dict) -> bool:
+    return not entry.get("use_case_id") and not entry.get("legacy_split")
+
+
+def _is_scoped(entry: dict) -> bool:
+    return bool(entry.get("use_case_id"))
+
+
+def check_new_entry_conflicts(topics: list, grammar_points: dict, aliases: dict,
+                              retiring) -> list:
+    """
+    Duplicate guard for NEW entries (input keys not yet in grammar_points).
+
+    Invariant: one (lesson_file, use_case_id) = one live entry, except for
+    legacy_split entries. A new key is refused when:
+      - a live entry (not retired in this call) or an earlier new key of the
+        same input has the same lesson_file and the same use_case_id;
+      - it is whole-topic and the file has live scoped entries, or it is
+        scoped and the file has a live whole-topic entry;
+      - it is an alias source in key_aliases (it would shadow the alias).
+    Exempt: new keys with legacy_split: true; entries retired in this call
+    (split / re-split). Existing keys (re-scored) are never checked.
+
+    Returns a list of error messages (empty = OK).
+    """
+    retiring = set(retiring or ())
+    live = [(k, e) for k, e in grammar_points.items() if k not in retiring]
+    errors = []
+    for t in topics:
+        key = t["key"]
+        if key in grammar_points:
+            continue
+        if key in aliases:
+            errors.append(
+                f"new key {key!r} is an alias source in key_aliases (→ {aliases[key]!r})")
+            continue
+        if t.get("legacy_split"):
+            live.append((key, t))
+            continue
+        lf = t.get("lesson_file")
+        if not lf:
+            live.append((key, t))
+            continue
+        uc = t.get("use_case_id") or None
+        for k, e in live:
+            if e.get("lesson_file") != lf:
+                continue
+            if (e.get("use_case_id") or None) == uc:
+                errors.append(
+                    f"new key {key!r} duplicates existing {k!r} "
+                    f"({lf}, use_case_id={uc})")
+                break
+            if _is_whole(t) and _is_scoped(e):
+                errors.append(
+                    f"new whole-topic key {key!r} conflicts with scoped entry {k!r} ({lf})")
+                break
+            if _is_scoped(t) and _is_whole(e):
+                errors.append(
+                    f"new scoped key {key!r} conflicts with whole-topic entry {k!r} ({lf})")
+                break
+        live.append((key, t))
+    return errors
+
+
+def find_duplicates(grammar_points: dict) -> list:
+    """
+    Read-only audit. Returns [(lesson_file, label, [keys])] where label is the
+    use_case_id, "whole" (use_case_id null) or "whole/scoped mix".
+
+    - Groups live entries by (lesson_file, use_case_id); a group of >= 2 is a
+      duplicate unless every member has legacy_split: true.
+    - Per lesson_file: whole-topic entries (no use_case_id, not legacy)
+      coexisting with scoped entries (use_case_id set) form a mix group.
+    Entries without lesson_file are ignored.
+    """
+    by_uc = defaultdict(list)
+    by_file = defaultdict(list)
+    for k, e in grammar_points.items():
+        lf = e.get("lesson_file")
+        if not lf:
+            continue
+        by_uc[(lf, e.get("use_case_id") or None)].append(k)
+        by_file[lf].append(k)
+    groups = []
+    for (lf, uc), keys in sorted(by_uc.items(), key=lambda x: (x[0][0], x[0][1] or "")):
+        if len(keys) < 2:
+            continue
+        if all(grammar_points[k].get("legacy_split") for k in keys):
+            continue
+        groups.append((lf, uc or "whole", sorted(keys)))
+    for lf in sorted(by_file):
+        keys = by_file[lf]
+        whole = [k for k in keys if _is_whole(grammar_points[k])]
+        scoped = [k for k in keys if _is_scoped(grammar_points[k])]
+        if whole and scoped:
+            groups.append((lf, "whole/scoped mix", sorted(whole + scoped)))
+    return groups
+
+
+def format_duplicates(groups: list) -> list:
+    return [f"DUPLICATE {lf} [{label}]: {', '.join(keys)}" for lf, label, keys in groups]
+
+
 def merge_and_write(
     results: list,
     grammar_points: dict,
@@ -474,37 +706,58 @@ def merge_and_write(
     config: Config | None = None,
 ) -> list:
     """
-    Merge placed topics into grammar_points, apply "retires", and write.
+    Merge placed topics into grammar_points, apply "retires" and "aliases",
+    and write — all in ONE write, or nothing.
 
-    - New entry: copy NEW_ENTRY_FIELDS from input.
+    - New entry: copy NEW_ENTRY_FIELDS from input; placed_weight = weight.
     - Existing entry: never SM-2 fields; identity fields backfilled only when
-      absent (IDENTITY_BACKFILL_FIELDS), never overwritten.
-    - next_review = placed date.
-    - Retires: each retired key must have >= 1 child present after the merge,
-      else RetireError is raised and NOTHING is written.
+      absent (IDENTITY_BACKFILL_FIELDS), never overwritten; also_lessons is
+      unioned (existing order kept, new codes appended).
+    - next_review = placed date; placed_weight = placement weight.
+    - Duplicate guard (check_new_entry_conflicts) -> DuplicateError.
+    - Per-item "aliases" (validate_payload_aliases) -> AliasError.
+    - Retires: each retired key must have >= 1 survivor (retire_survivors),
+      else RetireError. key_aliases values pointing at a retired key are
+      rewritten (child -> parent_id; top-level parent unchanged; legacy ->
+      first input key, sorted, that retires it), and the retired key gets an
+      alias to the same target when it has none (not for top-level parents).
+    Any error is raised before the write: NOTHING is written.
 
     Returns list of summary lines.
     """
     if config is None:
         config = Config()
 
-    topics = [t for t, _, _ in results]
+    topics = [r[0] for r in results]
     retires = validate_retires_pre(topics, grammar_points)
+    aliases_in = state_data.get("key_aliases") or {}
+    errors = check_new_entry_conflicts(topics, grammar_points, aliases_in, retires)
+    if errors:
+        raise DuplicateError("; ".join(errors))
+    new_aliases = validate_payload_aliases(topics, grammar_points, aliases_in)
 
     merged = {k: dict(v) for k, v in grammar_points.items()}
+    aliases = dict(aliases_in)
     summary_lines = []
 
-    for topic, placed_date, raw_date in results:
+    for topic, placed_date, raw_date, weight in results:
         key = topic["key"]
         if key in merged:
             entry = merged[key]
             for fld in IDENTITY_BACKFILL_FIELDS:
                 if fld not in entry and fld in topic:
                     entry[fld] = topic[fld]
+            if topic.get("also_lessons"):
+                cur = list(entry.get("also_lessons") or [])
+                for code in topic["also_lessons"]:
+                    if code not in cur:
+                        cur.append(code)
+                entry["also_lessons"] = cur
         else:
             entry = {fld: topic[fld] for fld in NEW_ENTRY_FIELDS if fld in topic}
 
         entry["next_review"] = placed_date.isoformat()
+        entry["placed_weight"] = weight
         merged[key] = entry
 
         if raw_date is not None:
@@ -523,18 +776,47 @@ def merge_and_write(
                 f"{key}: {placed_date.isoformat()} (no shift)"
             )
 
+    for src, target in new_aliases:
+        aliases[src] = target
+        summary_lines.append(f"alias {src} → {target}")
+
+    retire_set = set(retires)
+    survivors = {}
     for k in retires:
-        kids = children_of(k, merged)
+        kids = retire_survivors(k, grammar_points[k], merged, exclude=retire_set)
         if not kids:
             raise RetireError(f"retired key {k!r} has no children present after merge")
+        survivors[k] = kids
+
     for k in retires:
-        n = len(children_of(k, merged))
+        pre = grammar_points[k]
+        is_top_parent = bool([c for c in children_of(k, merged) if c not in retire_set])
+        if pre.get("parent_id"):
+            target = pre["parent_id"]
+        elif is_top_parent:
+            target = k
+        else:
+            target = sorted(t["key"] for t in topics if k in (t.get("retires") or []))[0]
+        if target != k:
+            for src in sorted(aliases):
+                if aliases[src] == k:
+                    if src == target:  # would become a self-reference
+                        del aliases[src]
+                        summary_lines.append(f"alias {src} removed (self-reference)")
+                        continue
+                    aliases[src] = target
+                    summary_lines.append(f"alias {src} → {target}")
+            if k not in aliases:
+                aliases[k] = target
+                summary_lines.append(f"alias {k} → {target}")
         del merged[k]
-        summary_lines.append(f"retired {k} → {n} children")
+        summary_lines.append(f"retired {k} → {len(survivors[k])} children")
 
     grammar_points.clear()
     grammar_points.update(merged)
     state_data["grammar_points"] = grammar_points
+    if aliases or "key_aliases" in state_data:
+        state_data["key_aliases"] = aliases
 
     write_state(state_path, state_data)
     return summary_lines
@@ -556,7 +838,8 @@ def respread_overdue(grammar_points: dict, today: date, config: Config | None = 
     (weak = last_score 1 or 2), Saturdays and holidays.
 
     Returns (moves, per_day):
-      moves:   list of (key, old_next_review_str, new_date)
+      moves:   list of (key, old_next_review_str, new_date, weight)
+               (weight is written as placed_weight)
       per_day: {date_str: {"entries", "exercises", "weak", "day_total"}}
                for every day that received at least one spread entry.
     Does not mutate grammar_points.
@@ -585,7 +868,7 @@ def respread_overdue(grammar_points: dict, today: date, config: Config | None = 
         is_weak = entry.get("last_score") in (1, 2)
         placed, _ = find_placement_date(start, is_weak, day_counts, today, config, weight)
         _add_to_counts(day_counts, placed, weight, is_weak)
-        moves.append((key, old.isoformat(), placed))
+        moves.append((key, old.isoformat(), placed, weight))
         row = per_day.setdefault(
             placed.isoformat(), {"entries": 0, "exercises": 0, "weak": 0, "day_total": 0}
         )
@@ -597,6 +880,55 @@ def respread_overdue(grammar_points: dict, today: date, config: Config | None = 
         row["day_total"] = day_counts[d_str]["total"]
         row["day_weak"] = day_counts[d_str]["weak"]
     return moves, per_day
+
+
+# --- Defer (move forward without touching SM-2) ---
+def resolve_key(key: str, grammar_points: dict, aliases: dict):
+    """Direct key, else its key_aliases target if that is live, else None."""
+    if key in grammar_points:
+        return key
+    target = (aliases or {}).get(key)
+    if target is not None and target in grammar_points:
+        return target
+    return None
+
+
+def defer_keys(keys: list, grammar_points: dict, today: date,
+               config: Config | None = None, aliases: dict | None = None) -> list:
+    """
+    Move the given entries forward from tomorrow, in input order (the caller
+    passes them in priority order), under weighted DAILY_CAP / WEAK_CAP,
+    Saturdays and holidays. The entries' own current slots are excluded from
+    the day counts (an entry already on tomorrow can stay there if it fits).
+
+    Keys are resolved through key_aliases; unknown keys print a stderr
+    warning and are skipped; duplicates (after resolution) are placed once.
+
+    Returns [(key, old_next_review_str, new_date, weight)]. Does not mutate
+    grammar_points. Callers write ONLY next_review and placed_weight — SM-2
+    fields are never touched.
+    """
+    if config is None:
+        config = Config()
+    resolved = []
+    for k in keys:
+        r = resolve_key(k, grammar_points, aliases or {})
+        if r is None:
+            print(f"Warning: key not found in state: {k} — skipped", file=sys.stderr)
+            continue
+        if r not in resolved:
+            resolved.append(r)
+    day_counts = build_day_counts(grammar_points, today, config, exclude=set(resolved))
+    start = today + timedelta(days=1)
+    moves = []
+    for key in resolved:
+        entry = grammar_points[key]
+        weight = entry_weight(key, entry, grammar_points, config.vault_root)
+        is_weak = entry.get("last_score", entry.get("score")) in (1, 2)
+        placed, _ = find_placement_date(start, is_weak, day_counts, today, config, weight)
+        _add_to_counts(day_counts, placed, weight, is_weak)
+        moves.append((key, entry.get("next_review", ""), placed, weight))
+    return moves
 
 
 def format_respread(moves: list, per_day: dict) -> list:
@@ -644,7 +976,8 @@ def main():
     parser.add_argument(
         "--rules",
         default=".cowork/progress/load-control-rules.json",
-        help="Path to load-control-rules.json (default: .cowork/progress/load-control-rules.json)",
+        help="Path to load-control-rules.json (default: .cowork/progress/load-control-rules.json; "
+             "a relative path missing at CWD is resolved against the vault root)",
     )
     parser.add_argument(
         "--vault-root",
@@ -654,25 +987,49 @@ def main():
     parser.add_argument(
         "--respread-overdue",
         action="store_true",
-        help="One-time spread of every overdue entry from tomorrow onward (no stdin)",
+        help="Spread every overdue entry from tomorrow onward (no stdin)",
+    )
+    parser.add_argument(
+        "--defer",
+        action="store_true",
+        help="Move the stdin JSON array of keys forward from tomorrow (SM-2 untouched)",
+    )
+    parser.add_argument(
+        "--check-duplicates",
+        action="store_true",
+        help="Read-only duplicate audit (exit 0 clean, 2 duplicates found; no stdin)",
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="With --respread-overdue: print the per-day table, write nothing",
+        help="With --respread-overdue or --defer: print the result, write nothing",
     )
     args = parser.parse_args()
 
-    if args.dry_run and not args.respread_overdue:
-        print("Error: --dry-run is only valid with --respread-overdue", file=sys.stderr)
+    modes = [args.respread_overdue, args.defer, args.check_duplicates]
+    if sum(bool(m) for m in modes) > 1:
+        print("Error: --respread-overdue, --defer and --check-duplicates are mutually exclusive",
+              file=sys.stderr)
+        sys.exit(1)
+    if args.dry_run and not (args.respread_overdue or args.defer):
+        print("Error: --dry-run is only valid with --respread-overdue or --defer", file=sys.stderr)
         sys.exit(1)
 
     state_path = Path(args.state)
-    config = load_rules(args.rules)
-    config.holidays = load_holidays(config.holidays_file)
-    config.vault_root = (
+
+    if args.check_duplicates:
+        state_data = _read_state(state_path)
+        groups = find_duplicates(state_data.get("grammar_points", {}))
+        for line in format_duplicates(groups):
+            print(line)
+        sys.exit(2 if groups else 0)
+
+    vault_root = (
         Path(args.vault_root) if args.vault_root else derive_vault_root(state_path)
     )
+    config = load_rules(resolve_holidays_path(args.rules, vault_root, prefer_cwd=True))
+    config.holidays = load_holidays(resolve_holidays_path(config.holidays_file, vault_root))
+    config.vault_root = vault_root
 
     if args.today:
         try:
@@ -695,8 +1052,9 @@ def main():
             print(line)
         if args.dry_run or not moves:
             sys.exit(0)
-        for key, _, new in moves:
+        for key, _, new, weight in moves:
             grammar_points[key]["next_review"] = new.isoformat()
+            grammar_points[key]["placed_weight"] = weight
         state_data["grammar_points"] = grammar_points
         write_state(state_path, state_data)
         print(f"Written: {len(moves)} next_review value(s) updated.")
@@ -716,6 +1074,36 @@ def main():
         print(f"Error: malformed JSON input: {e}", file=sys.stderr)
         sys.exit(1)
 
+    if args.defer:
+        if not all(isinstance(k, str) and k for k in topics):
+            print("Error: --defer input must be a JSON array of key strings", file=sys.stderr)
+            sys.exit(1)
+        if not topics:
+            print("Nothing to defer.")
+            sys.exit(0)
+        state_data = _read_state(state_path)
+        grammar_points = state_data.get("grammar_points", {})
+        try:
+            moves = defer_keys(topics, grammar_points, today, config,
+                               state_data.get("key_aliases") or {})
+        except PlacementError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(1)
+        if not moves:
+            print("Error: none of the given keys exist in the state — nothing written",
+                  file=sys.stderr)
+            sys.exit(1)
+        for key, old, new, _ in moves:
+            print(f"deferred {key}: {old or '-'} → {new.isoformat()}")
+        if args.dry_run:
+            sys.exit(0)
+        for key, _, new, weight in moves:
+            grammar_points[key]["next_review"] = new.isoformat()
+            grammar_points[key]["placed_weight"] = weight
+        state_data["grammar_points"] = grammar_points
+        write_state(state_path, state_data)
+        sys.exit(0)
+
     for i, topic in enumerate(topics):
         if not isinstance(topic, dict) or "key" not in topic:
             print(
@@ -729,9 +1117,10 @@ def main():
 
     try:
         validate_retires_pre(topics, grammar_points)
+        validate_payload_aliases(topics, grammar_points, state_data.get("key_aliases") or {})
         results = place_topics(topics, grammar_points, today, config)
         summary_lines = merge_and_write(results, grammar_points, state_path, state_data, config)
-    except (RetireError, PlacementError) as e:
+    except (RetireError, PlacementError, DuplicateError, AliasError) as e:
         print(f"Error: {e} — nothing written", file=sys.stderr)
         sys.exit(1)
 

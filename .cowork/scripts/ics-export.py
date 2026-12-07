@@ -141,8 +141,11 @@ def build_vcalendar(events: list) -> list:
 def load_session_entries(state_path: str, keys: list, vault_root=None) -> dict:
     """Read grammar-state.json, filter to entries matching keys, group by next_review.
 
-    Missing keys are silently skipped (the skills must pass child keys after a
-    split — a retired parent key yields nothing).
+    Each key is resolved through the top-level key_aliases map first (an alias
+    key is exported under its target entry). A key that is still missing
+    prints "Warning: key not found in state: <key>" to stderr and is skipped
+    (the skills must pass child keys after a split — a retired parent key
+    yields nothing). If every key is missing the calendar is empty.
 
     Returns:
         Dict of {date_str: [(description_line, weight), ...]}
@@ -151,10 +154,16 @@ def load_session_entries(state_path: str, keys: list, vault_root=None) -> dict:
         data = json.load(f)
 
     grammar_points = data.get("grammar_points", {})
+    aliases = data.get("key_aliases") or {}
     grouped = {}
-    for key in keys:
+    for requested in keys:
+        key = requested
         entry = grammar_points.get(key)
+        if entry is None and key in aliases:
+            key = aliases[key]
+            entry = grammar_points.get(key)
         if entry is None:
+            print(f"Warning: key not found in state: {requested}", file=sys.stderr)
             continue
         review_date = entry.get("next_review")
         if review_date is None:

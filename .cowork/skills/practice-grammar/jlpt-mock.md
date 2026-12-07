@@ -159,12 +159,14 @@ Triggered by "import mock set".
    (read-only; read `grammar_points` and the top-level `key_aliases`, `{}` if
    absent). Resolve every id of every question, in this order, and keep the
    resolved keys in memory for this run only:
-   1. **Existing key** — the id is a key in `grammar_points` → resolved to itself.
-   2. **Alias** — the id is in `key_aliases` → resolved to `key_aliases[id]` (if that key exists).
-   3. **Retired parent** — entries whose `parent_id == id` or whose key starts with `id::` exist → resolved to those children, filtered by the **Q8 label rule**: normalise the question's `tests` label and each child's `use_case_label` (NFKC, casefold, collapse whitespace, strip a trailing ` (key: solved by Claude)`); keep only the children whose label equals the `tests` label or is contained in it (or contains it). If none match, keep all children.
-   Drop an id only if all three steps fail, and print one line per dropped id:
+   1. **Existing key** — the id is a key in `grammar_points` → resolved to itself. Stop.
+   2. **Alias** — if the id is in `key_aliases`, set id := `key_aliases[id]`. Do **not** stop here — continue with step 3 using the new id.
+   3. **Present after alias** — the (possibly aliased) id is a key in `grammar_points` → resolved to it. Stop.
+   4. **Retired parent** — entries whose `parent_id == id` or whose key starts with `id::` exist → resolved to those children, filtered by the **Q8 label rule**: normalise the question's `tests` label and each child's `use_case_label` (NFKC, casefold, collapse whitespace, strip a trailing ` (key: solved by Claude)`); keep only the children whose label equals the `tests` label or is contained in it (or contains it). If none match, keep all children.
+   Worked example: alias `A → P` exists (A was merged into P), and P was later split into `P::x` (label "X use") and `P::y` (label "Y use"). An id `A` resolves: step 1 misses, step 2 sets id := `P`, step 3 misses (P is retired), step 4 finds `P::x` and `P::y`; a question whose `tests` label is "X use" scores only `P::x`, a question whose label matches neither scores both. Retiring a split child (`load-control.py`) rewrites aliases pointing at it to the group's `parent_id`, so they resolve the same way.
+   Drop an id only if steps 1–4 all fail, and print one line per dropped id:
    `Note: Q<n> mapping <key> no longer exists in grammar-state.json — treated as not mapped.`
-   For ids resolved by step 2 or 3, print `Note: Q<n> mapping <id> → <resolved key(s)>.`
+   For ids resolved through step 2 or step 4 (any id that did not resolve at step 1), print `Note: Q<n> mapping <id> → <resolved key(s)>.`
    Never block the mock and never edit the set file for this (e.g. sets
    N4-S2-set01/02 keep working after `UN4GL7::vdict-koto-ni-suru` is split).
 3. Print the header:

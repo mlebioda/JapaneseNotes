@@ -39,21 +39,45 @@ as if they came from a single lesson file.
 - **Sibling group** = entries sharing a non-null `parent_id`, or, for `legacy_split: true` entries, sharing a `lesson_file`. Every other entry is a group of its own. A group's weight = sum of its entries' weights.
 - **Grammar point** (for the `M grammar points` count) = one distinct `parent_id`; whole-topic and legacy hand-split entries count one each per key, except that legacy hand-split entries sharing a `lesson_file` count as one.
 - Read the top-level `key_aliases` object together with `grammar_points` (treat as `{}` if absent). It is used only to resolve old keys named by the user or by other skills; aliased keys are never drilled themselves (they no longer exist in `grammar_points`).
-- **Backlog warning** — in both flows, after step 3, count entries with `next_review < today` (overdue). If that count > `DAILY_CAP × 5` (`DAILY_CAP` from `.cowork/progress/load-control-rules.json`, default 10), print `Backlog: X reviews ≈ Y days at DAILY_CAP — consider pausing new lessons.` where X = overdue entry count and Y = ceil(sum of overdue weights / DAILY_CAP).
+- **Load-control command.** Every `load-control.py` call in this file runs from the vault root as `python3 .cowork/scripts/load-control.py --state .cowork/progress/grammar-state.json --rules .cowork/progress/load-control-rules.json --today <today_ISO> <mode flags>`. Below it is written `load-control.py <mode flags>`.
+- **Duplicate audit** — in both flows, at step 1, run `load-control.py --check-duplicates` (read-only, no stdin).
+  - Exit 0 → print nothing.
+  - Exit 2 → print `Warning: duplicate grammar-state entries found:` followed by every line the script printed (`DUPLICATE <lesson_file> [...]: key1, key2`), then continue the session. Never block.
+  - Any other exit code → print `Warning: duplicate audit failed (exit <code>) — continuing.` and continue.
+- **Skip-and-defer** — in both flows, at step 3, check every filtered entry against the **skipped with a warning line** conditions in **Edge cases** below. These checks read the files they need (lesson slice via the common file's **Loading a lesson file slice**, `use-cases.py container` for extracted files); keep what was read for **Multi-lesson file loading**, so each file is still read at most once.
+  - Collect each failing entry's key and reason into `skipped_keys` (filter order). Reason strings: `no lesson_file`, `no grammar_header`, `file not found`, `pure container file`, `header not found`, `ambiguous header`.
+  - If `skipped_keys` is non-empty, pipe it as a JSON array of keys to `load-control.py --defer` (no `--dry-run`; it never touches SM-2 fields, only `next_review` and `placed_weight`). For each script line `deferred <key>: <old> → <new>` print `Skipped and deferred: <key> (<reason>) → <new> — fix or delete this entry.`
+  - If `--defer` exits 1, print its stderr, then `Skipped (not deferred): <key> (<reason>) — fix or delete this entry.` per key, and continue.
+  - Entries in `skipped_keys` are removed from the session and excluded from the backlog count, the overdue count, every exercise total and the cap.
+- **Backlog warning** — in both flows, after skip-and-defer, count entries with `next_review < today` (overdue), excluding `skipped_keys`. If that count > `DAILY_CAP × 5` (`DAILY_CAP` from `.cowork/progress/load-control-rules.json`, default 10):
+  1. Print `Backlog: X reviews ≈ Y days at DAILY_CAP — consider pausing new lessons.` where X = overdue entry count and Y = ceil(sum of overdue weights / DAILY_CAP).
+  2. Ask `Run load-control.py --respread-overdue to spread the backlog from tomorrow? (dry-run first)` and wait.
+  3. On "yes": run `load-control.py --respread-overdue --dry-run`, print its per-day table and its `Last placement date:` line, then ask `Write this spread? (y/n)`. On `y`: run `load-control.py --respread-overdue` (no `--dry-run`), print its output, re-read `grammar-state.json` and continue from step 2 of the current flow (in the OVERDUE flow the moved entries are no longer overdue, so step 4 ends the session with its "No overdue" message). On `n`: continue the session unchanged.
+  4. On "no": continue the session unchanged.
+
+  Respread changes only `next_review` (and `placed_weight`) — never SM-2 fields. It is a reusable recovery tool after missed days, not a one-time step.
 
 ### TODAY flow
 
-1. Read `.cowork/progress/grammar-state.json` (`grammar_points` and `key_aliases`). If missing, treat state as empty.
+1. Read `.cowork/progress/grammar-state.json` (`grammar_points` and `key_aliases`). If missing, treat state as empty. Run the duplicate audit.
 2. Filter entries: keep only those where `next_review` is a valid ISO date (YYYY-MM-DD) AND `next_review == today` (exact string equality). Entries where `next_review < today` are NOT included. Entries where `next_review > today` are NOT included.
-3. Apply edge-case skips (see **Edge cases** below). Then apply the backlog warning.
-4. If 0 entries remain: print `Nothing is scheduled for today.` and stop.
-5. Order the entries so each sibling group is contiguous (keep the state-file order of the group's first entry). Print `X exercises (Y grammar points) scheduled for today.` (X = sum of weights) and proceed to session.
+3. Apply the silent edge-case skips (see **Edge cases** below), then skip-and-defer, then the backlog warning.
+4. **Live weights and cap.**
+   1. Compute each remaining entry's live weight (Common definitions → Weight; `use-cases.py list` count for whole-topic entries, same as the OVERDUE flow).
+   2. For each entry that has a `placed_weight` field whose value ≠ its live weight, print `<grammar_header>: placed as <placed_weight>, now <live> use cases`. Entries without `placed_weight` print nothing.
+   3. Live total X = sum of live weights. If X ≤ `DAILY_CAP`, go to step 5.
+   4. If X > `DAILY_CAP`: order the entries into sibling groups exactly as in step 6, then apply the OVERDUE step-7 cut-off with R = `DAILY_CAP`: walk the groups in order with a running total, add a whole group while `running total + group weight ≤ DAILY_CAP`, stop at the first group that would exceed it (never split a group, never skip ahead). Exception: if the very first group alone exceeds `DAILY_CAP`, take that group only and print `The first grammar point alone needs W exercises — taking it so the session is not empty.`
+   5. Leftover groups = every group not taken. Print `Today's load is X exercises (cap DAILY_CAP) — deferring N grammar points.` (N = grammar points in the leftover groups, Common definitions → Grammar point). Pipe the leftover groups' keys, in group order, as a JSON array to `load-control.py --defer` — automatically, with no prompt and no `--dry-run`. Print every line the script outputs (`deferred <key>: <old> → <new>`). Remove the leftover entries from the session.
+
+   This guarantees today's session has at most `DAILY_CAP` exercises, except when the first sibling group alone exceeds `DAILY_CAP`.
+5. If 0 entries remain: print `Nothing is scheduled for today.` and stop.
+6. Order the entries so each sibling group is contiguous (keep the state-file order of the group's first entry). Print `X exercises (Y grammar points) scheduled for today.` (X = sum of live weights) and proceed to session.
 
 ### OVERDUE flow
 
-1. Read `.cowork/progress/grammar-state.json` (`grammar_points` and `key_aliases`). If missing, treat state as empty.
+1. Read `.cowork/progress/grammar-state.json` (`grammar_points` and `key_aliases`). If missing, treat state as empty. Run the duplicate audit.
 2. Filter entries: keep only those where `next_review` is a valid ISO date (YYYY-MM-DD) AND `next_review < today` (strictly less than — NOT <= and NOT ==). Entries where `next_review == today` are NOT included.
-3. Apply edge-case skips (see **Edge cases** below). Then apply the backlog warning.
+3. Apply the silent edge-case skips (see **Edge cases** below), then skip-and-defer, then the backlog warning.
 4. If 0 entries remain: print `No overdue grammar points — you're up to date.` and stop.
 5. Sort remaining entries by `next_review` ascending (most overdue first), ties by key. Then form sibling groups: a group takes the position of its most overdue member, and all its overdue members follow it contiguously.
 6. Print `X overdue entries ≈ Y exercises. How many exercises? (suggested: <DAILY_CAP>)` (X = entry count, Y = sum of weights) and wait for the user reply.
@@ -77,7 +101,9 @@ Once `selected_entries` is resolved:
    - Call `.cowork/skills/practice-grammar/_practice-grammar-common.md`'s **Loading an
      extracted grammar file** routine on this `lesson_file` path. That
      routine performs the whole-file read, frontmatter parse, container-file
-     guard (skip with warning if `## Sub-topics` is present), `grammar_header`
+     guard (skip with warning only if `use-cases.py container` prints `true`
+     — a pure container; a drillable file with `## Sub-topics` is loaded
+     without that section), `grammar_header`
      resolution (file H1, with mismatch warning but no skip), and
      `body_text` assembly. The file is read once; each entry pointing at it
      then gets its body via that file's **Scope dispatch** (whole file for
@@ -86,25 +112,25 @@ Once `selected_entries` is resolved:
 
    **2b. Lesson-file flow:**
    - Call `.cowork/skills/practice-grammar/_practice-grammar-common.md`'s **Loading a lesson file slice** routine on this `lesson_file` path (the shared `awk '/^# Summary$/{exit}' "$LESSON_FILE"` extraction).
-   - For each selected entry, locate `grammar_header` in the loaded slice by searching `# 文法` and `# Vocabulary` sections for a `## Heading` match. Strategy: exact → case-insensitive → whitespace-normalised. If no match: skip with warning. If more than one match (ambiguous): skip with warning.
+   - For each selected entry, locate `grammar_header` in the loaded slice by searching `# 文法` and `# Vocabulary` sections for a `## Heading` match. Strategy: exact → case-insensitive → whitespace-normalised. If no match, or more than one match (ambiguous): the entry was already put into `skipped_keys` and deferred at Scope resolution step 3 (this same match runs there), so it never reaches this point.
    - **Migration note:** role-based parsing can change the drill-point set for lessons first drilled under older level-based rules. `grammar-state.json` entries whose `grammar_header` no longer matches any heading are skipped with a warning (per the no-match rule immediately above) — when that warning fires, tell the user which entry was orphaned so they can re-practice the lesson or delete the stale entry.
 3. Build merged vocab pool — see **Vocabulary base** below for how extracted-file topics contribute. For lesson-file entries the pool is unchanged: union of all `# ごい` + `# ひょうげん` tagged lines from all loaded lesson files (parsed per the common file's Vocab pool base rules). Deduplicate by Japanese form (full kanji+reading string). When the same form appears in multiple lesson files, keep the first occurrence (session-list order).
 4. If all lesson/extracted files fail to load: print `Error: no lesson files could be loaded — session cancelled.` and report all warnings. Stop.
 
-**The counts shown to the user are derived solely from `grammar-state.json`** (plus `use-cases.py list` for weights) — the entry count equals the number of entries passing the date filter. Lesson/extracted-file load failures and warned-and-skipped entries do NOT reduce it.
+**The counts shown to the user are derived solely from `grammar-state.json`** (plus `use-cases.py list` for weights) — the entry count equals the number of entries passing the date filter, minus `skipped_keys` (warned-and-skipped entries, deferred at session start — see **Skip-and-defer**), minus entries deferred by the TODAY cap. Silently-skipped entries are unchanged: their `next_review` is invalid, so they never pass the date filter.
 
 ### Edge cases
 
 The following cause an entry to be skipped **silently** (no output):
 - `next_review` missing, null, empty, or not a parseable YYYY-MM-DD date.
 
-The following cause an entry to be skipped **with a warning line**:
+The following cause an entry to be skipped **with a warning line**. They are checked at step 3 of both flows; every such entry goes into `skipped_keys` and is deferred with `load-control.py --defer` (see **Skip-and-defer** — the `Skipped and deferred: …` line is the warning):
 - `lesson_file` missing or empty.
 - `grammar_header` missing or empty.
 - Lesson/extracted file path not found on disk.
 - Lesson-file flow only: `grammar_header` not found in lesson file after all match strategies.
 - Lesson-file flow only: `grammar_header` matches more than one heading in the lesson file (ambiguous).
-- Extracted-file flow only: the file contains `## Sub-topics` (container file) — never drilled.
+- Extracted-file flow only: the file is a pure container (`python3 .cowork/scripts/use-cases.py container "<file>"` prints `true`) — never drilled. A file with `## Sub-topics` that also has its own `## Structure`, `## Examples` or numbered `## N.` sections is **not** skipped.
 
 The following cause a warning line but do **not** skip the entry (extracted-file flow only):
 - The entry's stored `grammar_header` differs from the file's H1 — the H1 is authoritative; continue using it.
@@ -185,7 +211,7 @@ behavior.
 - Exercise situations for an extracted-file topic must match its `register` frontmatter value **and** the prose in its own `## Register` section — never default to a generic "polite" or "formal" flavor without reading that section.
 - `register` is file-level and applies as is to every entry of the file, scoped or whole-topic.
 - **`register: polite`** — situations should be business/service/customer scenarios. One of the topic's existing use-case exercises may take a **plain ↔ keigo transformation** form (student converts a given plain-register sentence to the keigo pattern, or vice versa) as an **alternative form** — this does not add an exercise, it replaces the form of one that would exist anyway; session length is unchanged.
-- **`register: tiered`** (confirmed live examples due day one: `teineigo-polite-expressions.md`, `uchi-soto-in-group-out-group.md`) — do **not** apply the polite-transformation flavor above. Instead, build situations that exercise the register-**selection** logic itself: e.g. the ウチ・ソト (in-group/out-group) boundary decision, or tier-escalation across a formality scale (ます／です → ございます／でございます). Read the pattern's own `## Register` section prose for the specific selection rule to drill — which parties, which contexts trigger which tier — rather than inferring a generic transformation.
+- **`register: tiered`** (confirmed live examples due day one: `teineigo-polite-expressions.md`, `uchi-soto-in-group-out-group.md`; `teineigo-polite-expressions.md` has a `## Sub-topics` section but is not a pure container, so it is drilled with that section excluded from `body_text`) — do **not** apply the polite-transformation flavor above. Instead, build situations that exercise the register-**selection** logic itself: e.g. the ウチ・ソト (in-group/out-group) boundary decision, or tier-escalation across a formality scale (ます／です → ございます／でございます). Read the pattern's own `## Register` section prose for the specific selection rule to drill — which parties, which contexts trigger which tier — rather than inferring a generic transformation.
 
 ### weak_points ↔ confused_with synergy
 

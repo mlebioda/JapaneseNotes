@@ -602,5 +602,31 @@ class TestCapAwareCascade(unittest.TestCase):
         self.assertEqual(shifted["legacy"], date(2026, 6, 25))
 
 
+class TestHolidaysFileResolvedAgainstVaultRoot(unittest.TestCase):
+    """Relative holidays_file resolves against the vault root, not CWD."""
+
+    def test_relative_holidays_file_from_unrelated_cwd(self):
+        script = str(_script_dir / "holiday-cascade.py")
+        holiday = "2026-06-23"  # Tuesday
+        with tempfile.TemporaryDirectory() as vault, tempfile.TemporaryDirectory() as cwd:
+            prog = Path(vault) / ".cowork" / "progress"
+            prog.mkdir(parents=True)
+            state_path = prog / "grammar-state.json"
+            state_path.write_text(json.dumps({"grammar_points": {"k1": make_entry(holiday)}}))
+            (prog / "holidays.json").write_text(json.dumps([holiday]))
+            rules_path = prog / "rules.json"
+            rules_path.write_text(json.dumps({"holidays_file": ".cowork/progress/holidays.json"}))
+            r = subprocess.run(
+                [sys.executable, script, "--state", str(state_path),
+                 "--rules", str(rules_path), "--new-dates", holiday],
+                capture_output=True, text=True, cwd=cwd,
+            )
+            self.assertEqual(r.returncode, 0, r.stderr)
+            out = json.loads(state_path.read_text())["grammar_points"]["k1"]
+            self.assertEqual(out["next_review"], "2026-06-24")  # holiday honoured
+            self.assertEqual(out["placed_weight"], 1)
+            self.assertEqual(out["ease"], 2.5)
+
+
 if __name__ == "__main__":
     unittest.main()

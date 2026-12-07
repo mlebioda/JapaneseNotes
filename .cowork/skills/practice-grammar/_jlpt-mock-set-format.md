@@ -182,11 +182,15 @@ check after creating or importing a set and before saving it.
    each row's `問題` matches the section the question is in.
 6. `answer` ∈ {1,2,3,4}; `category` ∈ the 4 legal values; `tests` non-empty.
 7. Every key in `mapped_ids` resolves in `.cowork/progress/grammar-state.json`
-   at creation time: it is an existing key (topic or child
-   `<parent>::<use_case_id>`), a `key_aliases` entry, or a retired parent
-   that still has children (`parent_id == key` or key prefix `key::`). Check
-   programmatically — see below. Unresolvable keys are removed before
-   saving.
+   at creation time, using the same order as `jlpt-mock.md` Step 3 step 2:
+   (1) an existing key (topic or child `<parent>::<use_case_id>`) resolves;
+   (2) otherwise, if it is a `key_aliases` source, replace it with the alias
+   target and continue (do not stop at the alias); (3) the resulting key
+   exists → resolves; (4) otherwise it resolves if it is a retired parent
+   that still has children (`parent_id == key` or key prefix `key::`). This
+   covers alias `A → P` where P was later split into `P::x` / `P::y`: `A`
+   resolves to P's children. Check programmatically — see below.
+   Unresolvable keys are removed before saving.
 8. Vocabulary, kanji, and grammar are within N4 scope (N5 + N4). Any word
    above N4 that a passage needs follows Body layout 5: kanji + reading in
    half-width parentheses on first use, e.g. `受付(うけつけ)`, no English.
@@ -206,8 +210,12 @@ import json, re, sys
 data = json.load(open(".cowork/progress/grammar-state.json", encoding="utf-8"))
 state, aliases = data["grammar_points"], data.get("key_aliases", {})
 def resolves(k):
-    if k in state or aliases.get(k) in state:
+    if k in state:                      # 1. direct key
         return True
+    k = aliases.get(k, k)               # 2. alias -> target, keep going
+    if k in state:                      # 3. present after alias
+        return True
+    # 4. retired-parent resolution on the (possibly aliased) id
     return any(c.startswith(k + "::") or e.get("parent_id") == k for c, e in state.items())
 text = open(sys.argv[1], encoding="utf-8").read().split("# Answer key", 1)[1]
 bad = []

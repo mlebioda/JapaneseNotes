@@ -31,8 +31,8 @@ Plan: `Plans/practice-grammar-per-use-case-srs-plan.md`
 - [x] Verify `.claude/commands/practice-grammar/*.md` stubs still accurate (no new stub needed)
 
 ## Phase 4 — Cleanup and data operations (each needs user permission)
-- [ ] Delete vault-root `practice-grammar.md` (approved; reconfirm at execution)
-- [ ] Ask permission → git commit WIP snapshot of `grammar-state.json`
-- [ ] Run `migrate-grammar-state.py --dry-run` → show user → run → commit (with permission)
-- [ ] Run `load-control.py --respread-overdue --dry-run` → show per-day table + final date → user confirms → run → commit (with permission)
-- [ ] Run all script test suites; spot-check one scheduled session (TODAY) for exercise count ≤ DAILY_CAP
+- [x] Delete vault-root `practice-grammar.md` (approved; reconfirm at execution) — done in 23f104c
+- [x] Ask permission → git commit WIP snapshot of `grammar-state.json` — done with the migration commit 99365c4
+- [x] Run `migrate-grammar-state.py --dry-run` → show user → run → commit (with permission) — 99365c4; manual anchor linking of remaining legacy entries in d97161e
+- [x] Run `load-control.py --respread-overdue --dry-run` → show per-day table + final date → user confirms → run → commit (with permission) — 84f0818
+- [x] Run all script test suites; spot-check one scheduled session (TODAY) for exercise count ≤ DAILY_CAP — verified 2026-12-07 during the follow-up: 217 tests pass; read-only weighted-load check of the real state shows today = 8 exercises (7 entries), 0 overdue, no future day above 10 (no live session was run)

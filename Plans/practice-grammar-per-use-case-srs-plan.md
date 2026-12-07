@@ -204,6 +204,12 @@ Scheduled sessions of ~7 topics currently produce ~20 exercises: exercise genera
 
 21. **Mark `Plans/practice-grammar-exercise-quality-plan.md` L19 as superseded.** Already done by the planner.
 
+## Accepted deviations
+
+Found after implementation (follow-up review, `Plans/practice-grammar-per-use-case-srs-followup-plan.md`) and accepted by the user as they are:
+
+- **Finding 6 — auto-split without the Q6 confirmation.** Step 6 asks for the Q6 confirmation before splitting a single-use-case whole-topic entry whose file has since gained numbered sections. The implementation (`_practice-grammar-common.md` → **Use case extraction**, whole-topic entry bullet) cannot tell such an entry apart from a legacy multi-use-case entry (no use-case count is stored), so it splits both the same way without a prompt: it prints `<grammar_header>: K use cases — will be split into K entries after this session.`, drills one exercise per use case and splits with retire/inherit. The user accepted this behaviour.
+
 ## Risks
 
 - **Data loss in `grammar-state.json`:** retire, merge and spread delete or rewrite entries. Mitigations:

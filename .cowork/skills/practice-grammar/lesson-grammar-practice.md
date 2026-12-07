@@ -59,7 +59,13 @@ phrasing such as "today's topics" or "overdue" — that shape belongs to
    extracted file has exactly one use case — the lesson body is never
    split.
    **Tracked-state lookup.** Load `.cowork/progress/grammar-state.json`
-   (`grammar_points` and `key_aliases`; treat as empty if missing). For each
+   (`grammar_points` and `key_aliases`; treat as empty if missing).
+   **Duplicate audit:** run `python3 .cowork/scripts/load-control.py --state .cowork/progress/grammar-state.json --check-duplicates`
+   (read-only). Exit 0 → print nothing. Exit 2 → print
+   `Warning: duplicate grammar-state entries found:` followed by every line
+   the script printed, and continue (never block). Any other exit code →
+   print `Warning: duplicate audit failed (exit <code>) — continuing.` and
+   continue. For each
    point, compute its topic key `<lesson-code>::<slug>` (common file →
    **Grammar point ID**); if the key is in `key_aliases`, use the alias
    target instead. Classify the point by the first matching row:
@@ -69,7 +75,10 @@ phrasing such as "today's topics" or "overdue" — that shape belongs to
    | children | one or more entries whose key starts with `<topic key>::` or whose `parent_id` equals the topic key |
    | legacy | one or more entries with `legacy_split: true` whose `lesson_file` equals the point's `extracted_file_path` |
    | whole-topic | an entry exists under the topic key |
+   | same-file | extracted-file points only (`extracted_file_path` set): one or more entries of any kind (whole-topic, child, or legacy) whose `lesson_file` equals `extracted_file_path`, under a different topic key — the point was already tracked from another lesson |
    | new | none of the above |
+
+   A point without `extracted_file_path` can never be `same-file`.
 4. **Confirm topic list.** Print the full numbered list of grammar headers
    discovered in step 3, with each point's use cases nested under it when
    it has 2 or more (see this skill's own **Session header and footer**
@@ -132,6 +141,15 @@ phrasing such as "today's topics" or "overdue" — that shape belongs to
    | whole-topic | K ≥ 2 | the topic key with `use_case_scores` → split with retire/inherit (`practice-grammar-srs.md` → **Split algorithm**) |
    | children | any | each existing child scored as a scoped entry with the score of its `use_case_id`; a use case with no child yet → apply the common file's Q6 warning (`New use case '<label>' found in <file> — create entry? (y/n)`), on `y` add a new child with that use case's score and first-review rules |
    | legacy | any | each `legacy_split` entry of that file gets one score: the score of its `use_case_id` if it has one, otherwise the topic score (or, with per-use-case scores given, the lowest of them). No new entry is created. |
+   | same-file | any | the matched entries are scored **as if they were this point's entries**, using the row of their own kind above (scoped children → the score of their `use_case_id`, Q6 for a use case with no child; whole-topic entry → `score` for 1 use case, `use_case_scores` + split for K ≥ 2; legacy entries → the legacy rule). **No new entry is created** under this lesson's topic key. Extra Step B fields: (1) every matched entry's item gets `"also_lessons": ["<lesson-code>"]` unless that code is already the entry key's own prefix (`load-control.py` appends it to the existing list, deduplicated); (2) the would-be topic key `<lesson-code>::<slug>` goes into the `"aliases"` list of exactly one item: the matched whole-topic entry's item when it is still an input key (not split this session), otherwise the first matched key in session order. The skill never writes `key_aliases` itself — it is part of the single Step B write. |
+
+   **Duplicate-guard backstop.** If Step B exits 1 with a `DuplicateError`
+   (a point was classified `new` but its file is already tracked), print the
+   message, re-classify that point as `same-file` against the existing key
+   the message names, apply `practice-grammar-srs.md` Step A to those
+   re-classified existing entries only (they were not in the first Step A,
+   so nothing is applied twice), then re-run Step B with the corrected
+   payload (`practice-grammar-srs.md` → **Recovery after exit 1**).
 
    Call `.cowork/skills/practice-grammar/practice-grammar-srs.md` directly
    with `scope="lesson"`. Persistence goes through `load-control.py` like the

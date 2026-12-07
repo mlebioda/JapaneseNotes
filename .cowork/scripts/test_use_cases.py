@@ -185,5 +185,122 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
 
 
+CONTAINER_ONLY = """---
+lesson: X
+---
+
+# Container
+
+> gloss
+
+## Sub-topics
+
+- [A](/JapaneseNotes/grammar-index/grammar/a) · N4
+- [B](/JapaneseNotes/grammar-index/grammar/b) · N4
+
+## See also
+
+- [T](/JapaneseNotes/grammar-index/t)
+"""
+
+SUB_PLUS_STRUCTURE = """# Point
+
+## Structure
+X
+
+## Sub-topics
+
+- [A](/x/a)
+"""
+
+SUB_PLUS_NUMBERED = """# Point
+
+## 1. First use
+
+body
+
+## 2. Second use
+
+body
+
+## Sub-topics
+
+- [A](/x/a)
+"""
+
+# Modelled on grammar-index/grammar/teineigo-polite-expressions.md
+TEINEIGO_LIKE = """---
+lesson: UN4GL14
+pattern: 丁寧語（ていねいご) - Polite expressions
+register: tiered
+---
+
+# 丁寧語（ていねいご) - Polite expressions
+
+> Neutral polite register
+
+## Structure
+
+| Form | Function |
+| ---- | -------- |
+| ます | Polite verb ending |
+
+## Examples
+
+昨日(きのう)… - I was thanked yesterday.
+
+## Use Cases
+
+Used with strangers.
+
+## Register
+Register: tiered
+
+## Sub-topics
+
+- [ございます - polite arimasu、desu](/JapaneseNotes/grammar-index/grammar/gozaimasu-polite-arimasu-desu) · N4
+
+## See also
+
+- [Speech Registers](/JapaneseNotes/grammar-index/speech-registers)
+"""
+
+
+class TestPureContainer(unittest.TestCase):
+
+    def test_sub_topics_only_is_container(self):
+        self.assertTrue(uc.is_pure_container(write(CONTAINER_ONLY)))
+
+    def test_sub_topics_plus_structure_not_container_weight_1(self):
+        p = write(SUB_PLUS_STRUCTURE)
+        self.assertFalse(uc.is_pure_container(p))
+        self.assertEqual(uc.count_use_cases(p), 1)
+
+    def test_sub_topics_plus_numbered_not_container(self):
+        p = write(SUB_PLUS_NUMBERED)
+        self.assertFalse(uc.is_pure_container(p))
+        self.assertEqual(uc.count_use_cases(p), 2)
+        self.assertEqual([u["use_case_id"] for u in uc.list_use_cases(p)],
+                         ["first-use", "second-use"])
+
+    def test_teineigo_like_not_container_weight_1(self):
+        p = write(TEINEIGO_LIKE)
+        self.assertFalse(uc.is_pure_container(p))
+        self.assertEqual(uc.count_use_cases(p), 1)
+        self.assertIsNone(uc.list_use_cases(p)[0]["use_case_id"])
+
+    def test_no_sub_topics_not_container(self):
+        self.assertFalse(uc.is_pure_container(write("# P\n\n## See also\n- x\n")))
+
+    def test_cli_container(self):
+        r = subprocess.run([sys.executable, SCRIPT, "container", write(CONTAINER_ONLY)],
+                           capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "true"))
+        r = subprocess.run([sys.executable, SCRIPT, "container", write(TEINEIGO_LIKE)],
+                           capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "false"))
+
+
+
 if __name__ == "__main__":
     unittest.main()

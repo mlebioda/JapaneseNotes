@@ -26,10 +26,15 @@ Interface:
   use-cases.py section <file> --anchor "<text>"
       stdout: section body (heading line excluded).
       exit 2 if the anchor does not resolve.
+  use-cases.py container <file>
+      stdout: "true" if the file is a pure container (has "## Sub-topics"
+      and no "## Structure", "## Examples" or numbered "## N." H2), else
+      "false". Single source for the practice-grammar container guard.
   exit 1 on unreadable file (error to stderr).
 
 Importable (via importlib, hyphenated filename): list_use_cases(path),
-resolve_section(path, anchor_text), slug(label), normalise(text).
+resolve_section(path, anchor_text), slug(label), normalise(text),
+is_pure_container(path).
 """
 
 import argparse
@@ -150,6 +155,40 @@ def _trim(body: list) -> str:
     return "\n".join(body)
 
 
+SUB_TOPICS = "sub-topics"
+DRILLABLE_H2 = {"structure", "examples"}
+
+
+def is_pure_container(path) -> bool:
+    """
+    True when the file has a "## Sub-topics" H2 and NONE of: a "## Structure"
+    H2, a "## Examples" H2, or any numbered "## N." H2. Such a file only links
+    to sub-topic files and is never drilled itself. Headings inside fenced
+    code blocks and YAML frontmatter are ignored; matching is case-insensitive.
+
+    Use-case counting (list_use_cases) never picks anything up from the
+    "## Sub-topics" section: it holds links only, and only numbered H2
+    headings are counted.
+    """
+    has_sub = False
+    drillable = False
+    for line, in_fence in _content_lines(path):
+        if in_fence:
+            continue
+        if NUMBERED_H2.match(line):
+            drillable = True
+            continue
+        m = ANY_H2.match(line)
+        if not m:
+            continue
+        heading = normalise(m.group(1)).lower()
+        if heading == SUB_TOPICS:
+            has_sub = True
+        elif heading in DRILLABLE_H2:
+            drillable = True
+    return has_sub and not drillable
+
+
 def count_use_cases(path) -> int:
     """Number of use cases (>= 1). Convenience for weight computation."""
     return len(list_use_cases(path))
@@ -163,11 +202,16 @@ def main():
     p_sec = sub.add_parser("section", help="Print one section body")
     p_sec.add_argument("file")
     p_sec.add_argument("--anchor", required=True)
+    p_con = sub.add_parser("container", help="Print true if the file is a pure container")
+    p_con.add_argument("file")
     args = parser.parse_args()
 
     try:
         if args.cmd == "list":
             print(json.dumps(list_use_cases(args.file), ensure_ascii=False, indent=2))
+            sys.exit(0)
+        if args.cmd == "container":
+            print("true" if is_pure_container(args.file) else "false")
             sys.exit(0)
         body = resolve_section(args.file, args.anchor)
     except OSError as e:

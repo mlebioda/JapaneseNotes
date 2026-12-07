@@ -55,10 +55,11 @@ used to be capless by design; it now respects DAILY_CAP / WEAK_CAP.)
 4. Because this is one single global sweep over the whole timeline (not
    independent per-source-day searches), multiple holiday ranges added in
    the same operation resolve correctly automatically.
-5. Only next_review is ever written for a shifted key. Every other field
-   (interval_days, ease, streak, last_score, total_reviews, weak_points,
-   lesson_file, grammar_header, etc.) is left completely untouched —
-   mirroring load-control.py's merge_and_write() guarantee.
+5. Only next_review and placed_weight (the entry weight used by the sweep)
+   are ever written for a shifted key. Every other field (interval_days,
+   ease, streak, last_score, total_reviews, weak_points, lesson_file,
+   grammar_header, etc.) is left completely untouched — mirroring
+   load-control.py's merge_and_write() guarantee.
 
 Worked example (verified by hand, matches the plan's own trace exactly;
 every batch is under cap, so caps change nothing here):
@@ -86,6 +87,9 @@ Interface:
 
 No --holidays flag: the holidays file path is derived from --rules's
 holidays_file key via load_rules(), matching load-control.py's own pattern.
+Relative --rules / holidays_file paths are resolved with load-control.py
+resolve_holidays_path(): holidays_file against the vault root; --rules at
+CWD first, then against the vault root.
 No stdin input: this script operates on every entry in grammar-state.json
 directly, not a per-session topic list.
 
@@ -301,11 +305,14 @@ def main():
     new_dates = parse_new_dates(args.new_dates)
     sweep_start = new_dates[0]
 
-    config = lc.load_rules(args.rules)
-    config.holidays = lc.load_holidays(config.holidays_file)
-    config.vault_root = (
+    # vault_root first: relative rules / holidays_file paths resolve against it
+    # (load-control.py resolve_holidays_path), so CWD need not be the vault.
+    vault_root = (
         Path(args.vault_root) if args.vault_root else lc.derive_vault_root(args.state)
     )
+    config = lc.load_rules(lc.resolve_holidays_path(args.rules, vault_root, prefer_cwd=True))
+    config.holidays = lc.load_holidays(lc.resolve_holidays_path(config.holidays_file, vault_root))
+    config.vault_root = vault_root
 
     state_path = Path(args.state)
     if state_path.exists():
@@ -340,6 +347,7 @@ def main():
 
     for key, new_date in shifted.items():
         grammar_points[key]["next_review"] = new_date.isoformat()
+        grammar_points[key]["placed_weight"], _ = _weight_and_weak(key, grammar_points, config)
 
     state_data["grammar_points"] = grammar_points
     with open(state_path, "w", encoding="utf-8") as f:
