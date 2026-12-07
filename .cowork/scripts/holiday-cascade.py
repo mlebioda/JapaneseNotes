@@ -11,14 +11,18 @@ saturated (least-crowded-day fallback; since removed). The FIFO sweep keeps
 batch order, which per-entry placement does not.
 
 This script reuses read-only helpers from load-control.py via importlib
-(load_holidays, load_rules, is_blocked, entry_weight, day_fits,
-derive_vault_root) so "what counts as a blocked day", "how much an entry
-weighs" and "does it fit under the cap" stay a single source of truth.
+(load_holidays, load_rules, is_blocked, entry_weight, derive_vault_root,
+resolve_holidays_path) so "what counts as a blocked day" and "how much an
+entry weighs" stay a single source of truth.
 
-Algorithm — single-pass FIFO sweep, cap-aware (weighted), no score sorting
----------------------------------------------------------------------------
-(Changed by Plans/practice-grammar-per-use-case-srs-plan.md, Q9: the sweep
-used to be capless by design; it now respects DAILY_CAP / WEAK_CAP.)
+Algorithm — single-pass FIFO sweep, shift-only, no score sorting
+-----------------------------------------------------------------
+Shift-only by design: moving existing reviews off a holiday is not new
+scheduling, so DAILY_CAP/WEAK_CAP are not applied. Each original day's batch
+moves whole to the next unblocked day; a batch is never split, even if it
+exceeds a cap. (Reverts the cap-aware sweep from
+Plans/practice-grammar-per-use-case-srs-plan.md Q9; see
+Plans/practice-grammar-caps-6-3-plan.md.)
 
 1. sweep_start = min(--new-dates). This is the ONLY valid source for
    sweep_start. holidays.json has no "added when" metadata, so scanning it
@@ -35,23 +39,21 @@ used to be capless by design; it now respects DAILY_CAP / WEAK_CAP.)
      a. If D has original content (from the pre-mutation snapshot) -> enqueue
         it as one batch at the BACK of the queue. Do this before step b for
         the same D.
-     b. If D is NOT blocked AND the queue is non-empty -> take the batch at
-        the FRONT of the queue and assign to D, in batch order, every key
-        that still fits D under the weighted caps: total + weight <=
-        DAILY_CAP and, for weak entries (last_score 1 or 2), weak + weight
-        <= WEAK_CAP (load-control.py day_fits; an entry heavier than the cap
-        may take an otherwise empty day). Keys that do not fit stay at the
-        FRONT of the queue (same order) for the next unblocked day. A batch
-        is therefore split only when it alone exceeds a cap.
+     b. If D is NOT blocked AND the queue is non-empty -> pop the batch at
+        the FRONT of the queue and assign ALL its keys to D. No cap check,
+        no partial batches: one whole batch per unblocked day.
      c. If D is blocked -> no assignment happens on D this step, regardless
         of queue state.
-   Each day receives at most one (possibly partial) batch, and every entry
-   on or after sweep_start passes through the sweep, so a cascade never
-   creates an over-cap day. There is no forward search window: the sweep
-   continues until the queue is empty, bounded only by the 365-day
-   data-anomaly safety cap shared by the day-walk and the queue-drain.
-   Entry weight = load-control.py entry_weight (1 for scoped/legacy-split
-   entries, use-case count for whole-topic entries).
+   Every day on/after sweep_start has its own content queued, so each
+   unblocked day ends up holding exactly one original batch (existing
+   content is never merged or rebalanced). A landing day may therefore
+   exceed DAILY_CAP / WEAK_CAP when the batch itself does — intended: caps
+   are for new scheduling only (load-control.py). There is no forward
+   search window: the sweep continues until the queue is empty, bounded only
+   by the 365-day data-anomaly safety cap shared by the day-walk and the
+   queue-drain. Entry weight (load-control.py entry_weight: 1 for
+   scoped/legacy-split entries, use-case count for whole-topic entries) is
+   used only for the placed_weight written to shifted keys.
 4. Because this is one single global sweep over the whole timeline (not
    independent per-source-day searches), multiple holiday ranges added in
    the same operation resolve correctly automatically.
@@ -61,8 +63,7 @@ used to be capless by design; it now respects DAILY_CAP / WEAK_CAP.)
    grammar_header, etc.) is left completely untouched — mirroring
    load-control.py's merge_and_write() guarantee.
 
-Worked example (verified by hand, matches the plan's own trace exactly;
-every batch is under cap, so caps change nothing here):
+Worked example (verified by hand, matches the plan's own trace exactly):
 holiday 14-27 Sept 2026 (sweep_start = Sept 14). Original content: Sept 14
 (5 items), Sept 16 (2), Sept 20 (4), Sept 28 (6), Sept 29 (some), Sept 30
 (some).
@@ -178,11 +179,12 @@ def build_snapshot(grammar_points: dict, sweep_start: date) -> dict:
 
 def run_sweep(snapshot: dict, sweep_start: date, config, grammar_points=None) -> tuple:
     """
-    Run the single-pass, cap-aware FIFO sweep starting at sweep_start.
+    Run the single-pass, shift-only FIFO sweep starting at sweep_start:
+    one whole batch per unblocked day, never split, caps not applied.
 
-    grammar_points (optional) supplies each key's entry for weighting
-    (entry_weight) and weak detection (last_score 1 or 2). Without it every
-    key weighs 1 and is not weak.
+    grammar_points is accepted for interface compatibility and is not used
+    by the sweep itself (weights are only needed for placed_weight, which
+    main() writes).
 
     Returns (assignments, originals):
       - assignments: {key: new_date} for every key that was ever popped off
@@ -221,25 +223,11 @@ def run_sweep(snapshot: dict, sweep_start: date, config, grammar_points=None) ->
         if d in snapshot:
             queue.append(list(snapshot[d]))
 
-        # (b) / (c) Assign (the fitting part of) the front batch only if
-        # today is not blocked. Non-fitting keys stay at the front.
+        # (b) / (c) Assign the whole front batch only if today is not
+        # blocked. Shift-only: no cap check, a batch is never split.
         if queue and not lc.is_blocked(d, config):
-            batch = queue[0]
-            counts = {"total": 0, "weak": 0}
-            rest = []
-            for key in batch:
-                weight, is_weak = _weight_and_weak(key, grammar_points, config)
-                if lc.day_fits(counts, is_weak, weight, config):
-                    assignments[key] = d
-                    counts["total"] += weight
-                    if is_weak:
-                        counts["weak"] += weight
-                else:
-                    rest.append(key)
-            if rest:
-                queue[0] = rest
-            else:
-                queue.popleft()
+            for key in queue.popleft():
+                assignments[key] = d
 
         # Stop once the queue is empty and no more original content can
         # ever appear (we've reached/passed the last day with content).
@@ -252,13 +240,12 @@ def run_sweep(snapshot: dict, sweep_start: date, config, grammar_points=None) ->
     return assignments, originals
 
 
-def _weight_and_weak(key, grammar_points, config) -> tuple:
-    """(entry_weight, is_weak) for one key; (1, False) without state."""
+def _entry_weight(key, grammar_points, config) -> int:
+    """entry_weight for one key (written as placed_weight); 1 without state."""
     if not grammar_points or key not in grammar_points:
-        return 1, False
-    entry = grammar_points[key]
-    weight = lc.entry_weight(key, entry, grammar_points, getattr(config, "vault_root", None))
-    return weight, entry.get("last_score") in (1, 2)
+        return 1
+    return lc.entry_weight(key, grammar_points[key], grammar_points,
+                           getattr(config, "vault_root", None))
 
 
 def compute_shifts(grammar_points: dict, sweep_start: date, config) -> dict:
@@ -347,7 +334,7 @@ def main():
 
     for key, new_date in shifted.items():
         grammar_points[key]["next_review"] = new_date.isoformat()
-        grammar_points[key]["placed_weight"], _ = _weight_and_weak(key, grammar_points, config)
+        grammar_points[key]["placed_weight"] = _entry_weight(key, grammar_points, config)
 
     state_data["grammar_points"] = grammar_points
     with open(state_path, "w", encoding="utf-8") as f:

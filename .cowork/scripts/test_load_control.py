@@ -73,13 +73,13 @@ class TestSaturdaySkip(unittest.TestCase):
 
 
 class TestDailyCap(unittest.TestCase):
-    """Day has 10 topics — shifted forward."""
+    """Day has DAILY_CAP topics — shifted forward."""
 
     def test_daily_cap_shifts(self):
         today = date(2026, 6, 18)
-        # Pre-fill 2026-06-21 (Sunday) with 10 existing topics
+        # Pre-fill 2026-06-21 (Sunday) with DAILY_CAP existing topics
         gp = {}
-        for i in range(10):
+        for i in range(lc.DAILY_CAP):
             gp[f"existing-{i}"] = {
                 "next_review": "2026-06-21",
                 "last_score": 3,
@@ -94,13 +94,13 @@ class TestDailyCap(unittest.TestCase):
 
 
 class TestWeakCap(unittest.TestCase):
-    """Day has 4 weak topics (score 1 or 2), new weak topic — shifted forward."""
+    """Day has WEAK_CAP weak topics (score 1 or 2), new weak topic — shifted forward."""
 
     def test_weak_cap_shifts_weak_topic(self):
         today = date(2026, 6, 18)
-        # Pre-fill 2026-06-21 with 4 weak entries (last_score=2, total < 10)
+        # Pre-fill 2026-06-21 with WEAK_CAP weak entries (last_score=2, total < DAILY_CAP)
         gp = {}
-        for i in range(4):
+        for i in range(lc.WEAK_CAP):
             gp[f"weak-{i}"] = {
                 "next_review": "2026-06-21",
                 "last_score": 2,
@@ -113,12 +113,12 @@ class TestWeakCap(unittest.TestCase):
 
 
 class TestWeakCapNotAppliedToStrong(unittest.TestCase):
-    """Day has 4 weak topics, score-3 topic — placed (total < 10)."""
+    """Day has WEAK_CAP weak topics, score-3 topic — placed (total < DAILY_CAP)."""
 
     def test_strong_topic_placed_despite_weak_cap(self):
         today = date(2026, 6, 18)
         gp = {}
-        for i in range(4):
+        for i in range(lc.WEAK_CAP):
             gp[f"weak-{i}"] = {
                 "next_review": "2026-06-21",
                 "last_score": 2,
@@ -126,7 +126,7 @@ class TestWeakCapNotAppliedToStrong(unittest.TestCase):
         topics = [make_topic("t1", interval_days=3, score=3)]
         results = lc.place_topics(topics, gp, today)
         placed = results[0][1]
-        # Total is 4 < 10, and score=3 is not weak, so placed
+        # Total is WEAK_CAP < DAILY_CAP, and score=3 is not weak, so placed
         self.assertEqual(placed, date(2026, 6, 21))
 
 
@@ -174,14 +174,14 @@ class TestFallback(unittest.TestCase):
                     "last_score": 3,
                 }
 
-        # But leave one day with only 9 topics (least loaded)
+        # But leave one day with only DAILY_CAP - 1 topics (least loaded)
         least_loaded_date = today + timedelta(days=5)
         # If it's Saturday, pick next day
         while least_loaded_date.weekday() == 5:
             least_loaded_date += timedelta(days=1)
         least_loaded_str = least_loaded_date.isoformat()
         # Remove one entry from that day
-        key_to_remove = f"fill-{least_loaded_str}-9"
+        key_to_remove = f"fill-{least_loaded_str}-{lc.DAILY_CAP - 1}"
         if key_to_remove in gp:
             del gp[key_to_remove]
 
@@ -212,12 +212,12 @@ class TestMultipleTopicsSameSession(unittest.TestCase):
 
     def test_second_sees_first(self):
         today = date(2026, 6, 18)
-        # Both topics aim at same date, daily cap = 10
-        # Fill existing to 9
+        # Both topics aim at same date
+        # Fill existing to DAILY_CAP - 1
         gp = {}
         target = date(2026, 6, 21)
         target_str = target.isoformat()
-        for i in range(9):
+        for i in range(lc.DAILY_CAP - 1):
             gp[f"existing-{i}"] = {
                 "next_review": target_str,
                 "last_score": 3,
@@ -230,7 +230,7 @@ class TestMultipleTopicsSameSession(unittest.TestCase):
         results = lc.place_topics(topics, gp, today)
 
         dates = [r[1] for r in results]
-        # First should land on 2026-06-21 (slot 10 of 10)
+        # First should land on 2026-06-21 (last free slot)
         # Second should be shifted (cap reached)
         self.assertEqual(dates[0], target)
         self.assertGreater(dates[1], target)
@@ -1110,7 +1110,7 @@ class TestRetire(unittest.TestCase):
     def test_retiring_key_excluded_from_day_counts(self):
         today = date(2026, 6, 18)
         d = "2026-06-21"
-        gp = {f"f{i}": {"next_review": d, "last_score": 3} for i in range(9)}
+        gp = {f"f{i}": {"next_review": d, "last_score": 3} for i in range(lc.DAILY_CAP - 1)}
         gp["P"] = {"next_review": d, "last_score": 3, "lesson_file": "f.md"}
         topics = [make_topic("P::a", parent_id="P", interval_days=3, retires=["P"])]
         results = lc.place_topics(topics, gp, today)
@@ -1165,7 +1165,7 @@ class TestEntryWeight(unittest.TestCase):
         self.assertEqual(counts["2026-06-21"]["total"], 3)
 
     def test_weighted_placement_respects_cap(self):
-        cfg = lc.Config(vault_root=self.root)
+        cfg = lc.Config(daily_cap=10, weak_cap=4, vault_root=self.root)
         today = date(2026, 6, 18)
         gp = {f"f{i}": {"next_review": "2026-06-21", "last_score": 3} for i in range(8)}
         topics = [make_topic("L", interval_days=3,
@@ -1175,7 +1175,7 @@ class TestEntryWeight(unittest.TestCase):
         self.assertEqual(results[0][1], date(2026, 6, 22))
 
     def test_weak_weighting(self):
-        cfg = lc.Config(vault_root=self.root)
+        cfg = lc.Config(daily_cap=10, weak_cap=4, vault_root=self.root)
         today = date(2026, 6, 18)
         gp = {f"w{i}": {"next_review": "2026-06-21", "last_score": 1} for i in range(2)}
         topics = [make_topic("L", interval_days=3, score=1,
@@ -1285,8 +1285,8 @@ class TestRespreadOverdue(unittest.TestCase):
             final[k]["next_review"] = new.isoformat()
         counts = lc.build_day_counts(final, date(2026, 6, 18), cfg)
         for d_str, c in counts.items():
-            self.assertLessEqual(c["total"], 10, d_str)
-            self.assertLessEqual(c["weak"], 4, d_str)
+            self.assertLessEqual(c["total"], cfg.daily_cap, d_str)
+            self.assertLessEqual(c["weak"], cfg.weak_cap, d_str)
             d = date.fromisoformat(d_str)
             self.assertNotEqual(d.weekday(), 5)
             self.assertNotIn(d_str, holidays)
@@ -1461,7 +1461,7 @@ class TestInputKeysExcludedFromDayCounts(unittest.TestCase):
     def test_own_slot_not_counted(self):
         today = date(2026, 6, 18)
         d = "2026-06-21"
-        gp = {f"f{i}": {"next_review": d, "last_score": 3} for i in range(9)}
+        gp = {f"f{i}": {"next_review": d, "last_score": 3} for i in range(lc.DAILY_CAP - 1)}
         gp["K"] = {"next_review": d, "last_score": 3, "lesson_file": "x.md"}
         results = lc.place_topics([make_topic("K", interval_days=3)], gp, today)
         self.assertEqual(results[0][1], date(2026, 6, 21))
@@ -1510,7 +1510,7 @@ class TestDefer(unittest.TestCase):
     def setUp(self):
         lc._weight_cache.clear()
         self.root = make_vault({})
-        self.full = {f"f{i}": {"next_review": "2026-06-19", "last_score": 3} for i in range(10)}
+        self.full = {f"f{i}": {"next_review": "2026-06-19", "last_score": 3} for i in range(lc.DAILY_CAP)}
 
     def entry(self, nr, **kw):
         e = {"lesson_file": "x.md", "grammar_header": "H", "next_review": nr,
@@ -1544,7 +1544,7 @@ class TestDefer(unittest.TestCase):
             self.assertEqual(after[k], gp[k])
 
     def test_weak_cap_respected(self):
-        gp = {f"w{i}": {"next_review": "2026-06-19", "last_score": 1} for i in range(4)}
+        gp = {f"w{i}": {"next_review": "2026-06-19", "last_score": 1} for i in range(lc.WEAK_CAP)}
         gp["K"] = self.entry("2026-06-15", last_score=2, score=2)
         moves = lc.defer_keys(["K"], gp, date(2026, 6, 18), lc.Config())
         self.assertEqual(moves[0][2], date(2026, 6, 21))
@@ -1578,13 +1578,13 @@ class TestDefer(unittest.TestCase):
         self.assertEqual(state.read_text(), before)
 
     def test_own_slot_excluded(self):
-        gp = {f"f{i}": {"next_review": "2026-06-19", "last_score": 3} for i in range(9)}
+        gp = {f"f{i}": {"next_review": "2026-06-19", "last_score": 3} for i in range(lc.DAILY_CAP - 1)}
         gp["K"] = self.entry("2026-06-19")
         moves = lc.defer_keys(["K"], gp, date(2026, 6, 18), lc.Config())
         self.assertEqual(moves[0][2], date(2026, 6, 19))
 
     def test_input_order_is_priority(self):
-        gp = {f"f{i}": {"next_review": "2026-06-19", "last_score": 3} for i in range(9)}
+        gp = {f"f{i}": {"next_review": "2026-06-19", "last_score": 3} for i in range(lc.DAILY_CAP - 1)}
         gp["A"] = self.entry("2026-06-10")
         gp["B"] = self.entry("2026-06-12")
         moves = lc.defer_keys(["B", "A"], gp, date(2026, 6, 18), lc.Config())

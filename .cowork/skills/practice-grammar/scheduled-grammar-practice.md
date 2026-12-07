@@ -48,8 +48,8 @@ as if they came from a single lesson file.
   - Collect each failing entry's key and reason into `skipped_keys` (filter order). Reason strings: `no lesson_file`, `no grammar_header`, `file not found`, `pure container file`, `header not found`, `ambiguous header`.
   - If `skipped_keys` is non-empty, pipe it as a JSON array of keys to `load-control.py --defer` (no `--dry-run`; it never touches SM-2 fields, only `next_review` and `placed_weight`). For each script line `deferred <key>: <old> → <new>` print `Skipped and deferred: <key> (<reason>) → <new> — fix or delete this entry.`
   - If `--defer` exits 1, print its stderr, then `Skipped (not deferred): <key> (<reason>) — fix or delete this entry.` per key, and continue.
-  - Entries in `skipped_keys` are removed from the session and excluded from the backlog count, the overdue count, every exercise total and the cap.
-- **Backlog warning** — in both flows, after skip-and-defer, count entries with `next_review < today` (overdue), excluding `skipped_keys`. If that count > `DAILY_CAP × 5` (`DAILY_CAP` from `.cowork/progress/load-control-rules.json`, default 10):
+  - Entries in `skipped_keys` are removed from the session and excluded from the backlog count, the overdue count and every exercise total.
+- **Backlog warning** — in both flows, after skip-and-defer, count entries with `next_review < today` (overdue), excluding `skipped_keys`. If that count > `DAILY_CAP × 5` (`DAILY_CAP` from `.cowork/progress/load-control-rules.json`, default 6 → threshold 30):
   1. Print `Backlog: X reviews ≈ Y days at DAILY_CAP — consider pausing new lessons.` where X = overdue entry count and Y = ceil(sum of overdue weights / DAILY_CAP).
   2. Ask `Run load-control.py --respread-overdue to spread the backlog from tomorrow? (dry-run first)` and wait.
   3. On "yes": run `load-control.py --respread-overdue --dry-run`, print its per-day table and its `Last placement date:` line, then ask `Write this spread? (y/n)`. On `y`: run `load-control.py --respread-overdue` (no `--dry-run`), print its output, re-read `grammar-state.json` and continue from step 2 of the current flow (in the OVERDUE flow the moved entries are no longer overdue, so step 4 ends the session with its "No overdue" message). On `n`: continue the session unchanged.
@@ -62,14 +62,11 @@ as if they came from a single lesson file.
 1. Read `.cowork/progress/grammar-state.json` (`grammar_points` and `key_aliases`). If missing, treat state as empty. Run the duplicate audit.
 2. Filter entries: keep only those where `next_review` is a valid ISO date (YYYY-MM-DD) AND `next_review == today` (exact string equality). Entries where `next_review < today` are NOT included. Entries where `next_review > today` are NOT included.
 3. Apply the silent edge-case skips (see **Edge cases** below), then skip-and-defer, then the backlog warning.
-4. **Live weights and cap.**
+4. **Live weights.**
    1. Compute each remaining entry's live weight (Common definitions → Weight; `use-cases.py list` count for whole-topic entries, same as the OVERDUE flow).
-   2. For each entry that has a `placed_weight` field whose value ≠ its live weight, print `<grammar_header>: placed as <placed_weight>, now <live> use cases`. Entries without `placed_weight` print nothing.
-   3. Live total X = sum of live weights. If X ≤ `DAILY_CAP`, go to step 5.
-   4. If X > `DAILY_CAP`: order the entries into sibling groups exactly as in step 6, then apply the OVERDUE step-7 cut-off with R = `DAILY_CAP`: walk the groups in order with a running total, add a whole group while `running total + group weight ≤ DAILY_CAP`, stop at the first group that would exceed it (never split a group, never skip ahead). Exception: if the very first group alone exceeds `DAILY_CAP`, take that group only and print `The first grammar point alone needs W exercises — taking it so the session is not empty.`
-   5. Leftover groups = every group not taken. Print `Today's load is X exercises (cap DAILY_CAP) — deferring N grammar points.` (N = grammar points in the leftover groups, Common definitions → Grammar point). Pipe the leftover groups' keys, in group order, as a JSON array to `load-control.py --defer` — automatically, with no prompt and no `--dry-run`. Print every line the script outputs (`deferred <key>: <old> → <new>`). Remove the leftover entries from the session.
+   2. For each entry that has a `placed_weight` field whose value ≠ its live weight, print `<grammar_header>: placed as <placed_weight>, now <live> use cases`. Entries without `placed_weight` print nothing. This line is informational only — it never removes or defers an entry.
 
-   This guarantees today's session has at most `DAILY_CAP` exercises, except when the first sibling group alone exceeds `DAILY_CAP`.
+   The session drills every entry due today, regardless of DAILY_CAP — caps apply only when new dates are placed (load-control.py), never to the size of a session.
 5. If 0 entries remain: print `Nothing is scheduled for today.` and stop.
 6. Order the entries so each sibling group is contiguous (keep the state-file order of the group's first entry). Print `X exercises (Y grammar points) scheduled for today.` (X = sum of live weights) and proceed to session.
 
@@ -117,7 +114,7 @@ Once `selected_entries` is resolved:
 3. Build merged vocab pool — see **Vocabulary base** below for how extracted-file topics contribute. For lesson-file entries the pool is unchanged: union of all `# ごい` + `# ひょうげん` tagged lines from all loaded lesson files (parsed per the common file's Vocab pool base rules). Deduplicate by Japanese form (full kanji+reading string). When the same form appears in multiple lesson files, keep the first occurrence (session-list order).
 4. If all lesson/extracted files fail to load: print `Error: no lesson files could be loaded — session cancelled.` and report all warnings. Stop.
 
-**The counts shown to the user are derived solely from `grammar-state.json`** (plus `use-cases.py list` for weights) — the entry count equals the number of entries passing the date filter, minus `skipped_keys` (warned-and-skipped entries, deferred at session start — see **Skip-and-defer**), minus entries deferred by the TODAY cap. Silently-skipped entries are unchanged: their `next_review` is invalid, so they never pass the date filter.
+**The counts shown to the user are derived solely from `grammar-state.json`** (plus `use-cases.py list` for weights) — the entry count equals the number of entries passing the date filter, minus `skipped_keys` (warned-and-skipped entries, deferred at session start — see **Skip-and-defer**). Silently-skipped entries are unchanged: their `next_review` is invalid, so they never pass the date filter.
 
 ### Edge cases
 

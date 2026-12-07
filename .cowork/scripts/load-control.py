@@ -76,9 +76,10 @@ from pathlib import Path
 # --- Config ---
 @dataclass
 class Config:
-    """Bundle of load-control parameters. Defaults match the legacy constants."""
-    daily_cap: int = 10
-    weak_cap: int = 4
+    """Bundle of load-control parameters. Defaults match the module constants and
+    the shipped rules file (fallback when the rules file is missing)."""
+    daily_cap: int = 6             # Caps apply to new placement only, never to session size
+    weak_cap: int = 3
     blocked_weekday: int = 5       # Saturday (Monday=0)
     search_window: int = 30        # Kept for rules-file compatibility; the search is now unbounded.
     holidays: set[date] = field(default_factory=set)
@@ -218,8 +219,8 @@ def load_holidays(path) -> set:
 
 
 # --- Constants ---
-DAILY_CAP = 10       # Max weighted exercises on any single day
-WEAK_CAP = 4         # Max weighted exercises with score 1 or 2 on any single day
+DAILY_CAP = 6        # Max weighted exercises placed on a day (new placement only; fallback for the rules file)
+WEAK_CAP = 3         # Max weighted weak (score 1 or 2) exercises placed on a day (new placement only)
 BLOCKED_WEEKDAY = 5  # Saturday (Monday=0, Saturday=5)
 SEARCH_WINDOW = 30   # Legacy; the placement search is unbounded (hard cap)
 MAX_SEARCH_DAYS = 3650  # Safety bound against infinite loops (10 years)

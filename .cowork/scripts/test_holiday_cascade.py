@@ -541,65 +541,103 @@ class TestDryRunDoesNotWrite(unittest.TestCase):
             self.assertEqual(before, after)
 
 
-class TestCapAwareCascade(unittest.TestCase):
-    """Q9: the cascade respects weighted DAILY_CAP / WEAK_CAP."""
+class TestShiftOnlyIgnoresCaps(unittest.TestCase):
+    """Shift-only cascade (Plans/practice-grammar-caps-6-3-plan.md): moving
+    existing reviews off a holiday is not new scheduling, so DAILY_CAP /
+    WEAK_CAP are never applied and batches are never split. Every test uses
+    its own temp rules fixture (DAILY_CAP=6 / WEAK_CAP=3) — never the real
+    rules file."""
 
-    def _final_counts(self, gp, shifted):
-        final = {k: dict(v) for k, v in gp.items()}
-        for k, d in shifted.items():
-            final[k]["next_review"] = d.isoformat()
-        out = {}
-        for e in final.values():
-            c = out.setdefault(e["next_review"], {"total": 0, "weak": 0})
-            c["total"] += 1
-            if e.get("last_score") in (1, 2):
-                c["weak"] += 1
-        return out
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = Path(self.tmp.name)
+        self.holidays_path = self.dir / "holidays.json"
+        self.rules_path = self.dir / "rules.json"
 
-    def test_never_creates_over_cap_day(self):
+    def config(self, holidays):
+        self.holidays_path.write_text(json.dumps(holidays))
+        self.rules_path.write_text(json.dumps(
+            {"DAILY_CAP": 6, "WEAK_CAP": 3, "holidays_file": str(self.holidays_path)}))
+        cfg = lc.load_rules(self.rules_path)
+        cfg.holidays = lc.load_holidays(self.holidays_path)
+        self.assertEqual((cfg.daily_cap, cfg.weak_cap), (6, 3))
+        return cfg
+
+    def test_batch_never_split_even_if_over_cap(self):
         holiday = date(2026, 6, 23)  # Tuesday
-        config = lc.Config(holidays={holiday})
-        gp = {}
-        gp.update(make_batch("h", "2026-06-23", 8))
-        gp.update(make_batch("w", "2026-06-24", 7))
+        config = self.config(["2026-06-23"])
+        gp = make_batch("s", "2026-06-23", 5)
+        gp.update({f"weak-{i}": make_entry("2026-06-23", last_score=1) for i in range(4)})
+        # 9 > DAILY_CAP and 4 weak > WEAK_CAP: the batch still moves whole.
         shifted, _ = hc.compute_shifts(gp, holiday, config)
-        for d_str, c in self._final_counts(gp, shifted).items():
-            self.assertLessEqual(c["total"], config.daily_cap, d_str)
-        self.assertNotIn("2026-06-23", self._final_counts(gp, shifted))
+        self.assertEqual(set(shifted), set(gp))
+        self.assertEqual(set(shifted.values()), {date(2026, 6, 24)})
 
-    def test_oversized_batch_split_across_days(self):
-        holiday = date(2026, 6, 23)
-        config = lc.Config(holidays={holiday})
-        gp = make_batch("big", "2026-06-23", 13)
-        shifted, _ = hc.compute_shifts(gp, holiday, config)
-        landed = sorted(d.isoformat() for d in shifted.values())
-        self.assertEqual(landed.count("2026-06-24"), 10)
-        self.assertEqual(landed.count("2026-06-25"), 3)
+    def test_cap_change_does_not_reshuffle_future_days(self):
+        holiday = date(2026, 6, 23)  # Tuesday
+        config = self.config(["2026-06-23"])
+        gp = make_batch("h", "2026-06-23", 2)
+        over = make_batch("over", "2026-06-24", 3)
+        over.update({f"overw-{i}": make_entry("2026-06-24", last_score=2) for i in range(4)})
+        gp.update(over)                                   # 7 total, 4 weak (> 6 / 3)
+        gp.update(make_batch("one", "2026-06-25", 1))
+        later = make_batch("later", "2026-06-30", 8)     # over cap, past the queue
+        gp.update(later)
 
-    def test_weak_cap_respected(self):
-        holiday = date(2026, 6, 23)
-        config = lc.Config(holidays={holiday})
-        gp = {f"weak-{i}": make_entry("2026-06-23", last_score=1) for i in range(6)}
-        gp["strong-0"] = make_entry("2026-06-23", last_score=4)
-        shifted, _ = hc.compute_shifts(gp, holiday, config)
-        counts = self._final_counts(gp, shifted)
-        for d_str, c in counts.items():
-            self.assertLessEqual(c["weak"], config.weak_cap, d_str)
-        # strong entry is not held back by the weak cap
-        self.assertEqual(shifted["strong-0"], date(2026, 6, 24))
+        shifted, originals = hc.compute_shifts(gp, holiday, config)
 
-    def test_weighted_whole_topic_entry(self):
-        root = Path(tempfile.mkdtemp())
+        # Pushed by the queue, the over-cap day moves as one whole batch.
+        self.assertEqual({shifted[k] for k in over}, {date(2026, 6, 25)})
+        self.assertEqual({shifted[k] for k in gp if k.startswith("h-")}, {date(2026, 6, 24)})
+        self.assertEqual(shifted["one-0"], date(2026, 6, 26))
+        # No collision reaches 06-30: its over-cap content is untouched.
+        for k in later:
+            self.assertNotIn(k, shifted)
+        # Every landing day holds exactly one original batch.
+        final = {k: shifted.get(k, originals[k]) for k in gp}
+        per_day = {}
+        for k, d in final.items():
+            per_day.setdefault(d, set()).add(originals[k])
+        for d, sources in per_day.items():
+            self.assertEqual(len(sources), 1, d)
+
+    def test_no_collisions_noop_with_over_cap_days(self):
+        holiday = "2026-06-23"  # Tuesday, no content on it
+        config = self.config([holiday])
+        gp = make_batch("a", "2026-06-25", 5)
+        gp.update({f"aw-{i}": make_entry("2026-06-25", last_score=1) for i in range(5)})
+        gp.update(make_batch("b", "2026-06-29", 8))
+        shifted, _ = hc.compute_shifts(gp, date(2026, 6, 23), config)
+        self.assertEqual(shifted, {})
+
+        state_path = self.dir / "state.json"
+        state_path.write_text(json.dumps({"grammar_points": gp}))
+        before = state_path.read_text()
+        r = subprocess.run(
+            [sys.executable, str(_script_dir / "holiday-cascade.py"),
+             "--state", str(state_path), "--rules", str(self.rules_path),
+             "--new-dates", holiday],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("0 topic(s) shifted", r.stdout)
+        self.assertEqual(state_path.read_text(), before)
+
+    def test_weighted_whole_topic_entry_moves_with_batch(self):
+        root = self.dir / "vault"
         g = root / "grammar-index" / "grammar"
         g.mkdir(parents=True)
         (g / "three.md").write_text("# P\n\n## 1. A\n\n## 2. B\n\n## 3. C\n", encoding="utf-8")
         holiday = date(2026, 6, 23)
-        config = lc.Config(holidays={holiday}, vault_root=root)
+        config = self.config(["2026-06-23"])
+        config.vault_root = root
         gp = make_batch("s", "2026-06-23", 8)
         gp["legacy"] = make_entry("2026-06-23", lesson_file="grammar-index/grammar/three.md")
         shifted, _ = hc.compute_shifts(gp, holiday, config)
-        # 8 singles fill 8; legacy weighs 3 -> does not fit, moves to next day
-        self.assertEqual(shifted["legacy"], date(2026, 6, 25))
+        # 8 singles + legacy (weight 3) = 11 > 6: still one batch, one day.
+        self.assertEqual(set(shifted.values()), {date(2026, 6, 24)})
+        self.assertEqual(hc._entry_weight("legacy", gp, config), 3)
 
 
 class TestHolidaysFileResolvedAgainstVaultRoot(unittest.TestCase):

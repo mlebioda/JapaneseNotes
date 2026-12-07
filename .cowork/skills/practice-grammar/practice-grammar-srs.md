@@ -36,13 +36,15 @@ Constants are defined in `.cowork/progress/load-control-rules.json` (single sour
 
 | Constant | Default | Meaning |
 |---|---|---|
-| DAILY_CAP | 10 | Max entries on any single day (≈ exercises; whole-topic legacy entries weigh their use-case count) |
-| WEAK_CAP | 4 | Max entries with evaluation score 1 or 2 on any single day (same weighting) |
+| DAILY_CAP | 6 | Max entries on any single day (≈ exercises; whole-topic legacy entries weigh their use-case count) |
+| WEAK_CAP | 3 | Max entries with evaluation score 1 or 2 on any single day (same weighting) |
 | BLOCKED_WEEKDAY | 5 (Saturday) | No reviews placed on this weekday (Monday=0) |
 | SEARCH_WINDOW | 30 | Legacy key, unused — the placement search runs forward with no limit and never exceeds a cap |
 | holidays_file | .cowork/progress/holidays.json | Path to holiday dates list |
 
 Additionally, dates listed in the holidays file are blocked identically to Saturdays.
+
+Caps apply only to new placement (load-control.py after a review, lesson practice, jlpt-mock, `--defer`, `--respread-overdue`). They never limit a session, and existing scheduled days are never re-balanced when caps change — a day already above the cap is just full.
 
 ### SM-2 update (per entry)
 

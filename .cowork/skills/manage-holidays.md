@@ -28,7 +28,7 @@ User says any of:
 | `.cowork/progress/grammar-state.json` | SRS state file. Read for collision detection; written by holiday-cascade.py during redistribution. |
 | `.cowork/progress/load-control-rules.json` | Load control constants and holidays_file path. Passed via `--rules` to every load-control.py invocation. |
 | `.cowork/scripts/load-control.py` | Normal day-to-day SRS scheduling engine. Not used for holiday redistribution (see `holiday-cascade.py` below). |
-| `.cowork/scripts/holiday-cascade.py` | Holiday redistribution engine. Single-pass FIFO sweep that moves colliding reviews off holiday dates -- cap-aware (weighted DAILY_CAP / WEAK_CAP, unbounded forward), no score sorting. Invoked once per add-holiday operation. |
+| `.cowork/scripts/holiday-cascade.py` | Holiday redistribution engine. Single-pass FIFO sweep that moves colliding reviews off holiday dates -- shift-only: each day's batch moves whole to the next unblocked day, never split, caps not applied; no score sorting. Invoked once per add-holiday operation. |
 
 ---
 
@@ -94,7 +94,7 @@ If no collisions: print `No existing reviews fall on the new holiday dates.` and
         --rules .cowork/progress/load-control-rules.json \
         --new-dates <comma-separated ISO dates parsed in step 1>
       ```
-      This runs a single-pass FIFO sweep starting from the earliest of the newly added dates: it walks forward day by day, queueing displaced content and reassigning it to the next unblocked day (skipping Saturdays and any holiday, old or new), with no per-date looping. The sweep is cap-aware: a day takes only as much of the queued batch as fits under the weighted `DAILY_CAP`/`WEAK_CAP` (entry weight = exercises: 1 per scoped entry, use-case count per whole-topic entry); the rest moves on to the next unblocked day, with no window limit. A cascade therefore never creates an over-cap day, and it can move entries further than the old capless sweep did. Only `next_review` is ever changed on an existing entry. See the script's own docstring for the full algorithm.
+      This runs a single-pass FIFO sweep starting from the earliest of the newly added dates: it walks forward day by day, queueing displaced content and reassigning it to the next unblocked day (skipping Saturdays and any holiday, old or new), with no per-date looping. The sweep is shift-only: each unblocked day receives exactly one queued batch (the earliest original day's content), moved whole -- a batch is never split, so a landing day may exceed `DAILY_CAP`/`WEAK_CAP`. Caps are only for new scheduling (load-control.py), not for moving existing reviews off a holiday. There is no window limit. Only `next_review` is ever changed on an existing entry. See the script's own docstring for the full algorithm.
 
    b. **Verification** -- after the invocation completes, read `grammar-state.json` one final time. Check every entry: if any topic has `next_review` matching any date in the full holidays list (not just the newly added dates), print:
    ```

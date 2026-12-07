@@ -1,0 +1,21 @@
+# Practice-grammar caps 6/3 — Tasks
+
+- [x] Record `md5sum .cowork/progress/grammar-state.json` (baseline)
+- [x] `.cowork/progress/load-control-rules.json`: DAILY_CAP 10→6, WEAK_CAP 4→3
+- [x] Verify `load-control.py` `day_fits` / `find_placement_date` / `--defer` / `--respread-overdue`: weighted, existing over-cap days treated as full, no eviction (report; no logic change)
+- [x] `load-control.py`: module fallbacks (~L221) and `Config()` defaults → 6 / 3, comments updated
+- [x] `test_load_control.py`: fix only assertions pinning old 10/4 defaults; keep fixtures explicit and independent of the real rules file
+- [x] `scheduled-grammar-practice.md` TODAY step 4: remove cap cut-off, auto-`--defer`, "at most DAILY_CAP" sentence; keep live weights + drift line; add "session drills everything due" sentence
+- [x] `scheduled-grammar-practice.md`: drop "and the cap" (~L51), "minus entries deferred by the TODAY cap" (~L120), backlog "default 10" → "default 6"; keep OVERDUE "How many exercises?" flow
+- [x] `_practice-grammar-common.md` / jlpt-mock / lesson-grammar-practice: grep for session-cap or 10/4 wording; fix only if present
+- [x] `practice-grammar-srs.md` cap table → 6 / 3 + note "caps apply to new placement only, not session size, existing days never rebalanced"
+- [x] `holiday-cascade.py`: shift-only FIFO (whole batch per unblocked day, no `day_fits`), docstring rewritten; keep placed_weight write, vault-root path resolution, 365-day guard, dry-run
+- [x] `test_holiday_cascade.py`: replace `TestCapAwareCascade` with `TestShiftOnlyIgnoresCaps` (batch never split even if > cap; cap change doesn't reshuffle future days; no-collision no-op with over-cap days)
+- [x] `.cowork/progress/README.md`: defaults 6/3, caps = new placement only, cascade shift-only
+- [x] `.cowork/skills/manage-holidays.md` L31 + L97: shift-only wording
+- [x] Ask user yes/no for optional `.cowork/instructions.md` L93 edit (exact text in plan step 7); apply only on yes
+- [x] Run `cd .cowork/scripts && python3 -m unittest test_*.py` — all pass
+- [x] Scratch placement demo (copy in scratchpad): new entry skips days ≥6, weak respects ≤3
+- [x] Scratch holiday-cascade demo: batch > 6 moves whole, one batch per day, none split
+- [x] Grep `.cowork/` for stale wording ("default 10", "at most `DAILY_CAP`", "cap-aware")
+- [x] Confirm `grammar-state.json` md5 unchanged

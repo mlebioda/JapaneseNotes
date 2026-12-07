@@ -96,7 +96,7 @@ room under the caps.
 
 ## Entry weight and caps
 
-Caps are a **daily exercise budget**. Each entry has a weight (its exercise
+Caps are a **daily exercise budget for new placement**. Each entry has a weight (its exercise
 count):
 
 - 1 for scoped and legacy hand-split entries;
@@ -104,12 +104,18 @@ count):
   in the linked `grammar-index/grammar/` file (minimum 1);
 - 1 for entries whose `lesson_file` is not under `grammar-index/grammar/`.
 
-A day accepts an entry only if `total + weight ≤ DAILY_CAP` (default 10)
+A day accepts an entry only if `total + weight ≤ DAILY_CAP` (default 6)
 and, for weak entries (`last_score` 1 or 2), `weak + weight ≤ WEAK_CAP`
-(default 4). An entry heavier than the cap may take an otherwise empty day.
-The forward search is unbounded, so caps are never exceeded.
-`holiday-cascade.py` and `ics-export.py` (SUMMARY `N exercise(s)`) use the
-same weights.
+(default 3). An entry heavier than the cap may take an otherwise empty day.
+The forward search is unbounded, so new placement never exceeds a cap.
+
+Caps apply only to new placement by load-control.py (`--defer` and
+`--respread-overdue` included). Sessions drill everything due;
+`holiday-cascade.py` shifts whole batches and ignores caps; days already
+above the cap are left as they are (full for new placement).
+
+`ics-export.py` (SUMMARY `N exercise(s)`) uses the same weights;
+`holiday-cascade.py` writes them as `placed_weight` on shifted keys.
 
 ## load-control.py modes
 
