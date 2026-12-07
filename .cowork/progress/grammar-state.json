@@ -129,7 +129,9 @@
       "weak_points": [
         "missing に before volitional destination (ラーメン屋に行こう)"
       ],
-      "score": 3
+      "score": 3,
+      "legacy_split": true,
+      "parent_id": null
     },
     "UN4GL5::ikoukei-group-2": {
       "lesson_file": "grammar-index/grammar/ikoukei-volitional-form.md",
@@ -142,7 +144,9 @@
       "total_reviews": 6,
       "last_score": 3,
       "weak_points": [],
-      "score": 3
+      "score": 3,
+      "legacy_split": true,
+      "parent_id": null
     },
     "UN4GL5::ikoukei-group-3": {
       "lesson_file": "grammar-index/grammar/ikoukei-volitional-form.md",
@@ -157,7 +161,9 @@
       "weak_points": [
         "G3 volitional not produced (準備しよう)"
       ],
-      "score": 3
+      "score": 3,
+      "legacy_split": true,
+      "parent_id": null
     },
     "UN4GL5::volitional-to-omotteimasu": {
       "lesson_file": "grammar-index/grammar/volitional-form-totteimasu-im-thinking-of.md",
@@ -191,7 +197,9 @@
         "used ば conditional instead of たら"
       ],
       "next_review": "2027-01-17",
-      "score": 3
+      "score": 3,
+      "legacy_split": true,
+      "parent_id": null
     },
     "UN4GL5::tara-i-adj": {
       "lesson_file": "grammar-index/grammar/past-tense-tara-if.md",
@@ -210,7 +218,9 @@
         "は→が for conditional clause subject (recurred)"
       ],
       "next_review": "2026-11-30",
-      "score": 3
+      "score": 3,
+      "legacy_split": true,
+      "parent_id": null
     },
     "UN4GL5::tara-na-adj-n": {
       "lesson_file": "grammar-index/grammar/past-tense-tara-if.md",
@@ -229,7 +239,9 @@
         "dropping demonstratives (あの) when translating"
       ],
       "score": 3,
-      "next_review": "2026-12-03"
+      "next_review": "2026-12-03",
+      "legacy_split": true,
+      "parent_id": null
     },
     "UN4GL5::tara-iidesu-interrogative": {
       "lesson_file": "grammar-index/grammar/interrogative-vtara-iidesuka-ask-for-advice-or-instructions.md",
@@ -267,7 +279,9 @@
         "suru-verb を with 準備 (used に instead, recurring)"
       ],
       "score": 3,
-      "next_review": "2026-11-16"
+      "next_review": "2026-11-16",
+      "legacy_split": true,
+      "parent_id": null
     },
     "UN4GL5::tsumori-negative": {
       "lesson_file": "grammar-index/grammar/vplaintsumoridesu-conviction-of-doing-something-planned-by-speaker.md",
@@ -286,7 +300,9 @@
         "register: casual つもりだ vs polite つもりです"
       ],
       "score": 3,
-      "next_review": "2027-02-28"
+      "next_review": "2027-02-28",
+      "legacy_split": true,
+      "parent_id": null
     },
     "UN4GL5::yotei-noun": {
       "lesson_file": "grammar-index/grammar/yotei-desu-plan-scheduled.md",
@@ -303,7 +319,9 @@
         "extra 日: 休みの日予定 → 休みの予定"
       ],
       "score": 4,
-      "next_review": "2026-10-20"
+      "next_review": "2026-10-20",
+      "legacy_split": true,
+      "parent_id": null
     },
     "UN4GL5::yotei-verb": {
       "lesson_file": "grammar-index/grammar/yotei-desu-plan-scheduled.md",
@@ -322,7 +340,9 @@
         "missing に after specific date (十五日に)"
       ],
       "score": 2,
-      "next_review": "2026-11-11"
+      "next_review": "2026-11-11",
+      "legacy_split": true,
+      "parent_id": null
     },
     "UN4GL5::distinguish-omotte-tsumori-yotei": {
       "lesson_file": "JPLessons/Udemy/N4/Grammar/UN4GL5.md",
@@ -356,7 +376,9 @@
         "missing の in 雨の日 (雨日→雨の日)"
       ],
       "score": 4,
-      "next_review": "2026-11-19"
+      "next_review": "2026-11-19",
+      "legacy_split": true,
+      "parent_id": null
     },
     "UN4GL5::joshi-mo-both-and": {
       "lesson_file": "grammar-index/grammar/joshimo-list-things.md",
@@ -375,7 +397,15 @@
       "next_review": "2026-11-08",
       "last_score": 2,
       "score": 2,
-      "last_reviewed": "2026-10-13"
+      "last_reviewed": "2026-10-13",
+      "legacy_split": true,
+      "parent_id": null,
+      "use_case_id": "both-a-and-b",
+      "use_case_label": "Both A and B",
+      "anchor": {
+        "type": "h2-numbered",
+        "text": "Both A and B"
+      }
     },
     "UN4GL5::joshi-mo-unexpected": {
       "lesson_file": "grammar-index/grammar/joshimo-list-things.md",
@@ -394,7 +424,9 @@
         "にも dropped for unexpected action (recurring)"
       ],
       "score": 3,
-      "next_review": "2026-11-18"
+      "next_review": "2026-11-18",
+      "legacy_split": true,
+      "parent_id": null
     },
     "UN4GL5::joshi-mo-total-denial": {
       "lesson_file": "grammar-index/grammar/joshimo-list-things.md",
@@ -413,7 +445,9 @@
         "polite register: 行かなかった → 行きませんでした",
         "time phrase placement (休み中 attached to wrong clause)"
       ],
-      "score": 3
+      "score": 3,
+      "legacy_split": true,
+      "parent_id": null
     },
     "UN4GL5::yasui-nikui": {
       "lesson_file": "grammar-index/grammar/vmasuyasuidesu-nikuidesu-easy-difficult-to-do.md",
@@ -569,19 +603,27 @@
     "UN4GL6::mada": {
       "lesson_file": "grammar-index/grammar/mada-still-not-yet.md",
       "grammar_header": "まだ - still, not yet",
-      "last_reviewed": "2026-08-05",
+      "last_reviewed": "2026-10-21",
       "interval_days": 88,
       "ease": 2.65,
       "streak": 6,
-      "total_reviews": 6,
+      "total_reviews": 10,
       "last_score": 4,
       "weak_points": [
         "まだ食べていません not produced (used ません)",
         "まだ + ていません for not yet (not ません)",
-        "沸く vocabulary (to boil, intransitive)"
+        "沸く vocabulary (to boil, intransitive)",
+        "まだ＋Vていません construction — wrong verb/tense used instead of the ongoing negative form",
+        "まだです (no-verb) confused with まだ+Vていません",
+        "で vs に particle in 存在文",
+        "まだです short answer omitted (recurring)",
+        "plain form used where polite requested"
       ],
       "score": 4,
-      "next_review": "2026-11-19"
+      "next_review": "2026-11-19",
+      "also_lessons": [
+        "UN5GL11"
+      ]
     },
     "UN4GL6::yahari-yappari": {
       "lesson_file": "grammar-index/grammar/vocabulary/Adverbs/yahari-yappari.md",
@@ -995,7 +1037,9 @@
       "weak_points": [
         "山手線 written as 山本線"
       ],
-      "next_review": "2027-05-03"
+      "next_review": "2027-05-03",
+      "legacy_split": true,
+      "parent_id": null
     },
     "UN5GL6::noru-oriru-kara-alighting": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/noru-oriru-get-on-off.md",
@@ -1008,7 +1052,9 @@
       "last_score": 4,
       "score": 4,
       "weak_points": [],
-      "next_review": "2027-05-03"
+      "next_review": "2027-05-03",
+      "legacy_split": true,
+      "parent_id": null
     },
     "UN5GL6::norikkaeru": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/norikaeru-to-transfer.md",
@@ -1038,7 +1084,15 @@
         "used できる instead of 出る",
         "used から instead of を"
       ],
-      "next_review": "2026-12-06"
+      "next_review": "2026-12-06",
+      "legacy_split": true,
+      "parent_id": null,
+      "use_case_id": "を出る-から出る-to-leave-exit-a-place",
+      "use_case_label": "を出る/から出る - to leave/exit (a place)",
+      "anchor": {
+        "type": "h2-numbered",
+        "text": "を出る/から出る - to leave/exit (a place)"
+      }
     },
     "UN5GL6::deru-ni": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/deru-to-exit-leave.md",
@@ -1054,7 +1108,15 @@
         "に出る produced with を instead of に (still confusing を出る/leave-from with に出る/move-to)",
         "に出る not produced (skipped)"
       ],
-      "next_review": "2026-11-19"
+      "next_review": "2026-11-19",
+      "legacy_split": true,
+      "parent_id": null,
+      "use_case_id": "に出る-to-come-out-into-a-new-place",
+      "use_case_label": "に出る - to come out into (a new place)",
+      "anchor": {
+        "type": "h2-numbered",
+        "text": "に出る - to come out into (a new place)"
+      }
     },
     "UN5GL6::he-magaru": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/hegaru-to-turn.md",
@@ -2761,17 +2823,23 @@
       "interval_days": 17,
       "ease": 2.2,
       "streak": 4,
-      "total_reviews": 4,
+      "total_reviews": 6,
       "last_score": 2,
       "weak_points": [
         "missing だ/です before が for な-adjective (recurring)",
         "は vs が confusion for topic (adjectives)",
         "ですが required before が for adjectives (not bare が)",
         "泊まる misread/miswritten as たまる — correct reading is とまる",
-        "missing です before が for い-adjective (bare adjective+が)"
+        "missing です before が for い-adjective (bare adjective+が)",
+        "verb reversed: 買う vs 売る",
+        "missing は after name in すみませんが intro",
+        "added unnecessary です after すみません before が"
       ],
       "score": 2,
-      "next_review": "2026-11-04"
+      "next_review": "2026-11-01",
+      "also_lessons": [
+        "UN5GL14"
+      ]
     },
     "UN5GL8::ha-vs-ga": {
       "lesson_file": "grammar-index/grammar/ha-vs-ga.md",
@@ -2808,18 +2876,23 @@
     "UN5GL8::shiru": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/shiru.md",
       "grammar_header": "知る - to know",
-      "last_reviewed": "2026-09-19",
+      "last_reviewed": "2026-10-25",
       "interval_days": 126,
       "ease": 2.8,
       "streak": 4,
-      "total_reviews": 4,
+      "total_reviews": 7,
       "last_score": 3,
       "weak_points": [
         "知る's negative is 知りません, not the て-iru form 知っていません",
-        "plain 知らない used where polite 知りません required; いや → いいえ"
+        "plain 知らない used where polite 知りません required; いや → いいえ",
+        "駅の近くの (近く + の) not 駅の近い",
+        "聞く: person asked takes に, not を"
       ],
       "score": 3,
-      "next_review": "2027-01-24"
+      "next_review": "2026-12-04",
+      "also_lessons": [
+        "UN5GL10"
+      ]
     },
     "UN4GL13::dai-counter": {
       "lesson_file": "grammar-index/grammar/dai-counter.md",
@@ -2942,7 +3015,15 @@
         "Vて形＋いただく not produced (skipped)",
         "いただけました (potential) vs いただきました"
       ],
-      "score": 2
+      "score": 2,
+      "legacy_split": true,
+      "parent_id": null,
+      "use_case_id": "いただく-kenjougo-receiver-s-viewpoint",
+      "use_case_label": "いただく — kenjougo, receiver's viewpoint",
+      "anchor": {
+        "type": "h2-numbered",
+        "text": "いただく — kenjougo, receiver's viewpoint"
+      }
     },
     "UN4GL13::te-kudasaru": {
       "lesson_file": "grammar-index/grammar/te-form-itadaku-kudasaru-favor-received.md",
@@ -2959,7 +3040,15 @@
         "Vて形＋くださる not produced (skipped)",
         "potential いただけました instead of くださいました"
       ],
-      "score": 2
+      "score": 2,
+      "legacy_split": true,
+      "parent_id": null,
+      "use_case_id": "くださる-sonkeigo-benefactor-s-viewpoint",
+      "use_case_label": "くださる — sonkeigo, benefactor's viewpoint",
+      "anchor": {
+        "type": "h2-numbered",
+        "text": "くださる — sonkeigo, benefactor's viewpoint"
+      }
     },
     "UN4GL13::te-kudasaimasenka": {
       "lesson_file": "grammar-index/grammar/kudasaimasenka-polite-request.md",
@@ -3540,22 +3629,6 @@
       "score": 3,
       "next_review": "2026-12-04"
     },
-    "UN5GL10::shiru": {
-      "interval_days": 39,
-      "ease": 2.8,
-      "streak": 3,
-      "total_reviews": 3,
-      "weak_points": [
-        "駅の近くの (近く + の) not 駅の近い",
-        "聞く: person asked takes に, not を"
-      ],
-      "lesson_file": "grammar-index/grammar/vocabulary/Verbs/shiru.md",
-      "grammar_header": "知る - to know",
-      "last_reviewed": "2026-10-25",
-      "last_score": 3,
-      "score": 3,
-      "next_review": "2026-12-04"
-    },
     "UN5GL10::kaesu": {
       "interval_days": 39,
       "ease": 2.8,
@@ -3799,25 +3872,6 @@
       "last_reviewed": "2026-10-18",
       "last_score": 4,
       "next_review": "2026-12-09",
-      "score": 4
-    },
-    "UN5GL11::mada": {
-      "lesson_file": "grammar-index/grammar/mada-still-not-yet.md",
-      "grammar_header": "まだ - still, not yet",
-      "interval_days": 64,
-      "ease": 2.5,
-      "streak": 4,
-      "total_reviews": 4,
-      "weak_points": [
-        "まだ＋Vていません construction — wrong verb/tense used instead of the ongoing negative form",
-        "まだです (no-verb) confused with まだ+Vていません",
-        "で vs に particle in 存在文",
-        "まだです short answer omitted (recurring)",
-        "plain form used where polite requested"
-      ],
-      "last_reviewed": "2026-10-21",
-      "last_score": 4,
-      "next_review": "2026-12-24",
       "score": 4
     },
     "UN5GL11::mou": {
@@ -4497,23 +4551,6 @@
       ],
       "score": 3,
       "next_review": "2026-11-23"
-    },
-    "UN5GL14::ga-contrast-topic": {
-      "lesson_file": "grammar-index/grammar/contrastive-ga-but.md",
-      "grammar_header": "But -  が",
-      "last_reviewed": "2026-09-02",
-      "interval_days": 10,
-      "ease": 2.5,
-      "streak": 2,
-      "total_reviews": 2,
-      "last_score": 3,
-      "weak_points": [
-        "verb reversed: 買う vs 売る",
-        "missing は after name in すみませんが intro",
-        "added unnecessary です after すみません before が"
-      ],
-      "score": 3,
-      "next_review": "2026-11-01"
     },
     "UN5GL14::subject-de-v": {
       "lesson_file": "grammar-index/grammar/subject-de-v-who-performs-action.md",
@@ -5227,5 +5264,10 @@
       "last_score": 4,
       "score": 4
     }
+  },
+  "key_aliases": {
+    "UN5GL14::ga-contrast-topic": "UN5GL8::but-ga",
+    "UN5GL11::mada": "UN4GL6::mada",
+    "UN5GL10::shiru": "UN5GL8::shiru"
   }
 }
