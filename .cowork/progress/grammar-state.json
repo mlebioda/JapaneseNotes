@@ -30,7 +30,7 @@
         "number + が after 〜人 (三人がいます → 三人います)"
       ],
       "score": 3,
-      "next_review": "2026-11-06"
+      "next_review": "2026-12-27"
     },
     "UN5GL1L2::counter-floors": {
       "lesson_file": "grammar-index/grammar/floors-counter.md",
@@ -60,7 +60,7 @@
         "missing は topic particle after 私たち in 同じ+Noun sentences"
       ],
       "score": 4,
-      "next_review": "2026-11-12"
+      "next_review": "2026-12-30"
     },
     "UN5GL1L2::zenbu-de": {
       "lesson_file": "grammar-index/grammar/vocabulary/Nouns/zenbude-in-total.md",
@@ -101,7 +101,7 @@
       "last_score": 4,
       "weak_points": [],
       "score": 4,
-      "next_review": "2026-12-04"
+      "next_review": "2027-01-11"
     },
     "UN5GL1L2::kore-sore-are": {
       "lesson_file": "grammar-index/grammar/kore-sore-are-dore.md",
@@ -137,7 +137,7 @@
       "lesson_file": "grammar-index/grammar/ikoukei-volitional-form.md",
       "grammar_header": "いこうけい Group 2",
       "last_reviewed": "2026-07-12",
-      "next_review": "2026-10-20",
+      "next_review": "2026-12-11",
       "interval_days": 45,
       "ease": 2.5,
       "streak": 6,
@@ -182,7 +182,7 @@
         "volitional form not produced — used たい instead of しよう (recurring)"
       ],
       "score": 3,
-      "next_review": "2026-10-26"
+      "next_review": "2026-12-14"
     },
     "UN4GL5::tara-verb": {
       "lesson_file": "grammar-index/grammar/past-tense-tara-if.md",
@@ -217,7 +217,7 @@
         "hesitant on なら vs い-adj たら nuance for reactive-advice contexts",
         "は→が for conditional clause subject (recurred)"
       ],
-      "next_review": "2026-11-30",
+      "next_review": "2027-01-07",
       "score": 3,
       "legacy_split": true,
       "parent_id": null
@@ -239,7 +239,7 @@
         "dropping demonstratives (あの) when translating"
       ],
       "score": 3,
-      "next_review": "2026-12-03",
+      "next_review": "2027-01-11",
       "legacy_split": true,
       "parent_id": null
     },
@@ -260,7 +260,7 @@
         "register mismatch — casual んだけど to station staff (use ～んですが)"
       ],
       "score": 2,
-      "next_review": "2026-11-15"
+      "next_review": "2027-01-05"
     },
     "UN4GL5::tsumori-affirmative": {
       "lesson_file": "grammar-index/grammar/vplaintsumoridesu-conviction-of-doing-something-planned-by-speaker.md",
@@ -279,7 +279,7 @@
         "suru-verb を with 準備 (used に instead, recurring)"
       ],
       "score": 3,
-      "next_review": "2026-11-16",
+      "next_review": "2026-12-31",
       "legacy_split": true,
       "parent_id": null
     },
@@ -319,7 +319,7 @@
         "extra 日: 休みの日予定 → 休みの予定"
       ],
       "score": 4,
-      "next_review": "2026-10-20",
+      "next_review": "2026-12-11",
       "legacy_split": true,
       "parent_id": null
     },
@@ -340,7 +340,7 @@
         "missing に after specific date (十五日に)"
       ],
       "score": 2,
-      "next_review": "2026-11-11",
+      "next_review": "2027-01-01",
       "legacy_split": true,
       "parent_id": null
     },
@@ -348,7 +348,7 @@
       "lesson_file": "JPLessons/Udemy/N4/Grammar/UN4GL5.md",
       "grammar_header": "Distinguish: と思っています vs つもりです vs 予定です",
       "last_reviewed": "2026-07-22",
-      "next_review": "2026-11-08",
+      "next_review": "2026-12-28",
       "interval_days": 86,
       "ease": 2.6,
       "streak": 4,
@@ -376,7 +376,7 @@
         "missing の in 雨の日 (雨日→雨の日)"
       ],
       "score": 4,
-      "next_review": "2026-11-19",
+      "next_review": "2027-01-03",
       "legacy_split": true,
       "parent_id": null
     },
@@ -394,7 +394,7 @@
         "particle order with interrogative: 誰にも not 誰もに",
         "い-adj before noun keeps い (忙しい先生)"
       ],
-      "next_review": "2026-11-08",
+      "next_review": "2026-12-28",
       "last_score": 2,
       "score": 2,
       "last_reviewed": "2026-10-13",
@@ -424,7 +424,7 @@
         "にも dropped for unexpected action (recurring)"
       ],
       "score": 3,
-      "next_review": "2026-11-18",
+      "next_review": "2027-01-01",
       "legacy_split": true,
       "parent_id": null
     },
@@ -481,7 +481,7 @@
         "Vている間に not produced — used たら/中 (during)",
         "間で vs 中 (among) — recurring"
       ],
-      "next_review": "2026-11-09",
+      "next_review": "2026-12-29",
       "last_score": 2,
       "score": 2,
       "last_reviewed": "2026-10-13"
@@ -500,7 +500,7 @@
         "ご都合は dropped — recurring",
         "いけません vs 行けません"
       ],
-      "next_review": "2026-11-09",
+      "next_review": "2026-12-30",
       "last_score": 2,
       "score": 2,
       "last_reviewed": "2026-10-13"
@@ -522,7 +522,7 @@
         "cause で confused with から (風から→風で)"
       ],
       "score": 3,
-      "next_review": "2026-11-27"
+      "next_review": "2027-01-07"
     },
     "UN4GL6::vta-bakari": {
       "lesson_file": "grammar-index/grammar/ta-bakari.md",
@@ -541,7 +541,7 @@
         "ばかりの+NOUN — の still dropped (6th session)"
       ],
       "score": 2,
-      "next_review": "2026-11-16"
+      "next_review": "2027-01-07"
     },
     "UN4GL6::vplain-soudesu-souda": {
       "lesson_file": "grammar-index/grammar/sou-desu-hearsay.md",
@@ -560,7 +560,7 @@
         "Vplain そうです (hearsay) vs Vstem そうです (appearance)"
       ],
       "score": 1,
-      "next_review": "2026-12-01"
+      "next_review": "2027-01-10"
     },
     "UN4GL6::rashiidesu": {
       "lesson_file": "grammar-index/grammar/rashii-desu.md",
@@ -598,7 +598,7 @@
         "しか paired with affirmative predicate instead of negative (recurred)"
       ],
       "score": 3,
-      "next_review": "2026-12-01"
+      "next_review": "2027-01-07"
     },
     "UN4GL6::mada": {
       "lesson_file": "grammar-index/grammar/mada-still-not-yet.md",
@@ -620,7 +620,7 @@
         "plain form used where polite requested"
       ],
       "score": 4,
-      "next_review": "2026-11-19",
+      "next_review": "2027-01-04",
       "also_lessons": [
         "UN5GL11"
       ]
@@ -642,7 +642,7 @@
         "past tense しました needed for a decision already made (used present します instead)"
       ],
       "score": 4,
-      "next_review": "2026-10-30"
+      "next_review": "2026-12-20"
     },
     "UN4GL6::renraku": {
       "lesson_file": "grammar-index/grammar/vocabulary/Nouns/renraku.md",
@@ -661,7 +661,7 @@
         "連絡を取る uses と (not に)"
       ],
       "score": 4,
-      "next_review": "2026-10-26"
+      "next_review": "2026-12-14"
     },
     "UN4GL6::tsukiau": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/tsukiau.md",
@@ -680,7 +680,7 @@
         "に attached to place instead of activity in 付き合う invite-along (recurring)"
       ],
       "score": 3,
-      "next_review": "2026-10-26"
+      "next_review": "2026-12-15"
     },
     "UN5GL3::mai-counter-rzeczy-paskich": {
       "lesson_file": "grammar-index/grammar/mai-counter-for-flat-thin-objects.md",
@@ -695,7 +695,7 @@
         "existence sentences use が not を with あります"
       ],
       "score": 3,
-      "next_review": "2026-12-06"
+      "next_review": "2027-01-12"
     },
     "UN5GL3::koko-soko-asoko-indicate-physical-place-or-location": {
       "lesson_file": "grammar-index/grammar/koko-soko-asoko-indicate-physical-place-or-location.md",
@@ -764,7 +764,7 @@
         "います vs あります for inanimate objects",
         "P に N が pattern vs N は P に pattern (recurred)"
       ],
-      "next_review": "2026-10-08",
+      "next_review": "2026-12-08",
       "score": 4
     },
     "UN5GL4::years-nen": {
@@ -783,13 +783,13 @@
         "していました vs しています (ongoing tense)"
       ],
       "score": 4,
-      "next_review": "2026-11-12"
+      "next_review": "2026-12-31"
     },
     "UN5GL4::irregular-date-readings": {
       "lesson_file": "grammar-index/grammar/nengappi-dates.md",
       "grammar_header": "年月日（ねんがっぴ）- dates",
       "last_reviewed": "2026-08-09",
-      "next_review": "2026-12-01",
+      "next_review": "2027-01-10",
       "interval_days": 106,
       "ease": 2.8,
       "streak": 4,
@@ -814,13 +814,13 @@
         "topic particle は needed instead of に after 昼ご飯"
       ],
       "score": 4,
-      "next_review": "2026-10-18"
+      "next_review": "2026-12-11"
     },
     "UN5GL4::directions-gawa": {
       "lesson_file": "grammar-index/grammar/directions.md",
       "grammar_header": "Directions",
       "last_reviewed": "2026-08-09",
-      "next_review": "2026-12-01",
+      "next_review": "2027-01-08",
       "interval_days": 106,
       "ease": 2.8,
       "streak": 4,
@@ -847,7 +847,7 @@
         "missing second か pattern is A か B か"
       ],
       "score": 2,
-      "next_review": "2026-11-25"
+      "next_review": "2027-01-08"
     },
     "UN5GL5::issho-ni-vs-to-issho-ni": {
       "lesson_file": "grammar-index/grammar/issho-together-same.md",
@@ -864,7 +864,7 @@
         "dropped いっしょに entirely when person specified (need ～と＋いっしょに)"
       ],
       "score": 3,
-      "next_review": "2026-10-27"
+      "next_review": "2026-12-15"
     },
     "UN5GL5::masu-form-conjugation": {
       "lesson_file": "grammar-index/grammar/masu-form.md",
@@ -1067,7 +1067,7 @@
       "last_score": 4,
       "score": 4,
       "weak_points": [],
-      "next_review": "2026-10-20"
+      "next_review": "2026-12-11"
     },
     "UN5GL6::deru-wo": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/deru-to-exit-leave.md",
@@ -1084,7 +1084,7 @@
         "used できる instead of 出る",
         "used から instead of を"
       ],
-      "next_review": "2026-12-06",
+      "next_review": "2027-01-12",
       "legacy_split": true,
       "parent_id": null,
       "use_case_id": "を出る-から出る-to-leave-exit-a-place",
@@ -1108,7 +1108,7 @@
         "に出る produced with を instead of に (still confusing を出る/leave-from with に出る/move-to)",
         "に出る not produced (skipped)"
       ],
-      "next_review": "2026-11-19",
+      "next_review": "2027-01-07",
       "legacy_split": true,
       "parent_id": null,
       "use_case_id": "に出る-to-come-out-into-a-new-place",
@@ -1129,7 +1129,7 @@
       "last_score": 4,
       "score": 4,
       "weak_points": [],
-      "next_review": "2026-10-20"
+      "next_review": "2026-12-11"
     },
     "UN5GL7::vmasukei-masenka": {
       "lesson_file": "grammar-index/grammar/masenka.md",
@@ -1142,7 +1142,7 @@
       "last_score": 4,
       "weak_points": [],
       "score": 4,
-      "next_review": "2026-10-20"
+      "next_review": "2026-12-13"
     },
     "UN5GL7::vmasukei-mashou": {
       "lesson_file": "grammar-index/grammar/mashou.md",
@@ -1161,7 +1161,7 @@
         "昼間 (daytime) ≠ 昼/十二時 (noon)"
       ],
       "score": 2,
-      "next_review": "2026-10-11"
+      "next_review": "2026-12-11"
     },
     "UN5GL7::vmasukei-mashouka": {
       "lesson_file": "grammar-index/grammar/mashouka.md",
@@ -1177,7 +1177,7 @@
         "used て形＋あげますか instead of volitional＋ましょうか for offering"
       ],
       "score": 4,
-      "next_review": "2026-10-20"
+      "next_review": "2026-12-13"
     },
     "UN5GL7::teiru-state-habit": {
       "lesson_file": "grammar-index/grammar/teiru-show-state.md",
@@ -1190,7 +1190,7 @@
       "last_score": 4,
       "weak_points": [],
       "score": 4,
-      "next_review": "2026-10-20"
+      "next_review": "2026-12-11"
     },
     "UN5GL7::tekei-sequential": {
       "lesson_file": "grammar-index/grammar/te-form-sequencing-order.md",
@@ -1221,7 +1221,7 @@
       "last_score": 4,
       "weak_points": [],
       "score": 4,
-      "next_review": "2026-10-20"
+      "next_review": "2026-12-13"
     },
     "UN5GL7::tekei-haikemasen": {
       "lesson_file": "grammar-index/grammar/tehaikemasen-must-not.md",
@@ -1234,7 +1234,7 @@
       "last_score": 4,
       "weak_points": [],
       "score": 4,
-      "next_review": "2026-10-20"
+      "next_review": "2026-12-13"
     },
     "UN5GL7::sumu-place-ni": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/sumu-to-live.md",
@@ -1248,7 +1248,7 @@
       "weak_points": [
         "駅の近くに not 駅に近くに (use の to link 近く to place noun)"
       ],
-      "next_review": "2026-10-08",
+      "next_review": "2026-12-08",
       "score": 4
     },
     "UN5GL7::matsu-wo": {
@@ -1282,7 +1282,7 @@
         "missing に after time expression"
       ],
       "score": 4,
-      "next_review": "2026-11-23"
+      "next_review": "2027-01-05"
     },
     "UN5GL7::benkyo-noun-verb": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/benkyou-learn.md",
@@ -1328,7 +1328,7 @@
         "どんな vs どの for 'which'",
         "知っていない → 知りません for 'don't know'"
       ],
-      "next_review": "2026-11-05",
+      "next_review": "2026-12-24",
       "score": 3
     },
     "UN4GL4::tte-itte-imashita": {
@@ -1348,7 +1348,7 @@
         "そうです used instead of casual って relay"
       ],
       "score": 1,
-      "next_review": "2026-11-11"
+      "next_review": "2026-12-31"
     },
     "UN4GL4::n-janai": {
       "lesson_file": "grammar-index/grammar/njanai-seeking-agreement.md",
@@ -1366,7 +1366,7 @@
         "いいんじゃない (better) vs 美味しいんじゃない (delicious) — content precision",
         "no answer produced — んじゃないですか (polite register) needed when addressing a superior"
       ],
-      "next_review": "2026-10-28",
+      "next_review": "2026-12-16",
       "score": 2
     },
     "UN4GL4::shi-shi": {
@@ -1405,7 +1405,7 @@
         "casual ちゃった vs stiff てしまった with friends"
       ],
       "score": 2,
-      "next_review": "2026-11-12"
+      "next_review": "2027-01-03"
     },
     "UN4GL4::hou-ga-ii": {
       "lesson_file": "grammar-index/grammar/v-ta-nai-hou-ga-ii-desu.md",
@@ -1430,7 +1430,7 @@
       "lesson_file": "grammar-index/grammar/deshou-seems-right.md",
       "grammar_header": "でしょう - seems / right",
       "last_reviewed": "2026-07-22",
-      "next_review": "2026-11-17",
+      "next_review": "2027-01-01",
       "interval_days": 98,
       "ease": 2.65,
       "streak": 4,
@@ -1453,7 +1453,7 @@
         "check if prompt is positive or negative before answering"
       ],
       "score": 4,
-      "next_review": "2026-11-23"
+      "next_review": "2027-01-05"
     },
     "UN4GL4::zutto": {
       "lesson_file": "grammar-index/grammar/vocabulary/Nouns/zutto-continuous-far-all-the-time.md",
@@ -1470,7 +1470,7 @@
         "てくる used instead of ずっと for flat continuity (recurred)",
         "missing ずっと as comparison intensifier"
       ],
-      "next_review": "2026-10-26",
+      "next_review": "2026-12-14",
       "score": 2
     },
     "UN4GL7::vdict-koto-ni-suru": {
@@ -1509,7 +1509,7 @@
         "missed ことになる construction entirely for a one-time decision"
       ],
       "score": 3,
-      "next_review": "2026-11-11"
+      "next_review": "2026-12-30"
     },
     "UN4GL7::vdict-koto-ni-natteimasu": {
       "lesson_file": "grammar-index/grammar/v-dict-koto-ni-natteimasu-it-is-supposed-to.md",
@@ -1566,7 +1566,7 @@
         "は/が confusion for topic marking (recurred)"
       ],
       "score": 3,
-      "next_review": "2026-11-02"
+      "next_review": "2026-12-22"
     },
     "UN4GL7::vte-moraemasenka": {
       "lesson_file": "grammar-index/grammar/v-te-moraemasenka-v-te-kuremasenka.md",
@@ -1583,7 +1583,7 @@
         "メール not メイル"
       ],
       "score": 4,
-      "next_review": "2026-11-10"
+      "next_review": "2026-12-30"
     },
     "UN4GL7::zehi": {
       "lesson_file": "grammar-index/grammar/vocabulary/Adverbs/zehi-sure-of-course.md",
@@ -1621,7 +1621,7 @@
         "potential verb before ように (合格できる)"
       ],
       "score": 3,
-      "next_review": "2026-11-20"
+      "next_review": "2027-01-04"
     },
     "UN4GL7::chikara": {
       "lesson_file": "grammar-index/grammar/vocabulary/Nouns/chikara-strength-effect-power-ability.md",
@@ -1640,7 +1640,7 @@
         "翻訳の力です — missing ある (力がある)"
       ],
       "score": 2,
-      "next_review": "2026-11-11"
+      "next_review": "2027-01-01"
     },
     "UN4GL3::kanokei-potential-form": {
       "lesson_file": "grammar-index/grammar/kanoukei-potential-form-can.md",
@@ -1659,7 +1659,7 @@
         "passage: potential negative 入って いられなかった"
       ],
       "score": 1,
-      "next_review": "2026-12-01"
+      "next_review": "2027-01-10"
     },
     "UN4GL3::v-dict-to-if": {
       "lesson_file": "grammar-index/grammar/v-dict-to-if.md",
@@ -1697,7 +1697,7 @@
         "object noun dropped before Adj/N+にする (音, 説明) — recurring"
       ],
       "score": 2,
-      "next_review": "2026-11-08"
+      "next_review": "2026-12-28"
     },
     "UN4GL3::n-ni-shimasu": {
       "lesson_file": "grammar-index/grammar/n-ni-shimasu-decision.md",
@@ -1716,13 +1716,13 @@
         "になっています used instead of にします/にしましょう for an active decision"
       ],
       "score": 4,
-      "next_review": "2026-11-08"
+      "next_review": "2026-12-27"
     },
     "UN4GL3::vte-okimasu": {
       "lesson_file": "grammar-index/grammar/v-te-okimasu.md",
       "grammar_header": "V「て形」＋おきます - V continues without any changes, leave",
       "last_reviewed": "2026-09-03",
-      "next_review": "2026-11-04",
+      "next_review": "2026-12-23",
       "interval_days": 38,
       "ease": 1.75,
       "streak": 8,
@@ -1770,7 +1770,7 @@
         "なくても confused with なくては"
       ],
       "score": 2,
-      "next_review": "2026-11-09"
+      "next_review": "2026-12-29"
     },
     "UN4GL3::youni": {
       "lesson_file": "grammar-index/grammar/youni-in-order-to.md",
@@ -1789,13 +1789,13 @@
         "ように pattern: goal (V potential) + ように + action"
       ],
       "score": 3,
-      "next_review": "2026-10-29"
+      "next_review": "2026-12-17"
     },
     "UN4GL3::ga-mieru": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/ga-mieru-be-visible.md",
       "grammar_header": "が + 見える - be visible",
       "last_reviewed": "2026-07-12",
-      "next_review": "2026-10-08",
+      "next_review": "2026-12-08",
       "interval_days": 64,
       "ease": 2.5,
       "streak": 4,
@@ -1811,7 +1811,7 @@
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/ga-kikoeru-is-heard.md",
       "grammar_header": "が + 聞こえる - is heard",
       "last_reviewed": "2026-07-12",
-      "next_review": "2026-10-08",
+      "next_review": "2026-12-08",
       "interval_days": 64,
       "ease": 2.5,
       "streak": 4,
@@ -1856,7 +1856,7 @@
         "dropped いつも/一緒に — habit lost"
       ],
       "score": 2,
-      "next_review": "2026-11-10"
+      "next_review": "2026-12-30"
     },
     "UN4GL8::temo-even-if-even-though": {
       "lesson_file": "grammar-index/grammar/temo-even-if-even-though.md",
@@ -1875,7 +1875,7 @@
         "い-adj くても not produced (もし…のに used)"
       ],
       "score": 2,
-      "next_review": "2026-11-10"
+      "next_review": "2026-12-31"
     },
     "UN4GL8::interrogative-temo-no-matter": {
       "lesson_file": "grammar-index/grammar/interrogative-temo-no-matter.md",
@@ -1894,7 +1894,7 @@
         "何回 + Vても not produced"
       ],
       "score": 2,
-      "next_review": "2026-11-10"
+      "next_review": "2026-12-30"
     },
     "UN4GL9::hazudesu": {
       "lesson_file": "grammar-index/grammar/hazudesu-should-do-ought-logically.md",
@@ -1986,7 +1986,7 @@
         "unnecessary の nominalizer inserted before 必要がある — V「dict」should attach directly"
       ],
       "score": 2,
-      "next_review": "2026-10-29"
+      "next_review": "2026-12-17"
     },
     "UN4GL9::hitsuyou-na-adjective-use": {
       "lesson_file": "grammar-index/grammar/hitsuyou-na-adjective-use.md",
@@ -2005,7 +2005,7 @@
         "は used instead of が in N+が+必要 predicative construction"
       ],
       "score": 2,
-      "next_review": "2026-10-28"
+      "next_review": "2026-12-16"
     },
     "UN4GL9::noni-purpose": {
       "lesson_file": "grammar-index/grammar/noni-purpose-use.md",
@@ -2024,7 +2024,7 @@
         "swapped ノート/メモ roles (tool vs object) in Vdict+のに sentence"
       ],
       "score": 4,
-      "next_review": "2026-10-11"
+      "next_review": "2026-12-10"
     },
     "UN4GL9::kakeru": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/kakeru.md",
@@ -2062,7 +2062,7 @@
         "noun conditional: であれば/なら/でしたら, not ければ"
       ],
       "score": 2,
-      "next_review": "2026-11-15"
+      "next_review": "2027-01-04"
     },
     "UN4GL10::nara": {
       "lesson_file": "grammar-index/grammar/nara-if.md",
@@ -2081,7 +2081,7 @@
         "は used instead of が after なら for the newly-introduced noun"
       ],
       "score": 2,
-      "next_review": "2026-10-28"
+      "next_review": "2026-12-16"
     },
     "UN4GL10::interrogative-ba-ii-desu-ka": {
       "lesson_file": "grammar-index/grammar/v-ba-iidesuka.md",
@@ -2100,7 +2100,7 @@
         "ば-conditional not produced — substituted 〜のがいい nominalization (recurring)"
       ],
       "score": 3,
-      "next_review": "2026-10-26"
+      "next_review": "2026-12-13"
     },
     "UN4GL10::tame-ni": {
       "lesson_file": "grammar-index/grammar/tameni-for-purpose-of.md",
@@ -2138,7 +2138,7 @@
         "ていく used for change emerging now (needs てきた)"
       ],
       "score": 3,
-      "next_review": "2026-11-06"
+      "next_review": "2026-12-25"
     },
     "UN4GL10::teru-teta-contraction": {
       "lesson_file": "grammar-index/grammar/teiru-teru-teita-teta-casual-contraction.md",
@@ -2154,7 +2154,7 @@
         "てきた vs ていた→てた confusion"
       ],
       "score": 3,
-      "next_review": "2026-11-26"
+      "next_review": "2027-01-07"
     },
     "UN4GL10::hakkiri": {
       "lesson_file": "grammar-index/grammar/vocabulary/Nouns/hakkiri.md",
@@ -2173,7 +2173,7 @@
         "見える is intransitive → takes が, not を"
       ],
       "score": 3,
-      "next_review": "2026-10-11"
+      "next_review": "2026-12-10"
     },
     "UN4GL1::adjective-to-adverb": {
       "lesson_file": "grammar-index/grammar/adjective-to-adverb.md",
@@ -2209,7 +2209,7 @@
       "lesson_file": "grammar-index/grammar/tekuru-action-toward-speaker.md",
       "grammar_header": "～てくる, てきます - Action toward the speaker / returning to the starting point",
       "last_reviewed": "2026-08-09",
-      "next_review": "2026-11-22",
+      "next_review": "2027-01-04",
       "interval_days": 88,
       "ease": 2.65,
       "streak": 4,
@@ -2224,7 +2224,7 @@
       "lesson_file": "grammar-index/grammar/teiku-action-away-from-speaker.md",
       "grammar_header": "～ていく／～て行きます Action moves away from the speaker",
       "last_reviewed": "2026-09-07",
-      "next_review": "2026-12-02",
+      "next_review": "2027-01-10",
       "interval_days": 78,
       "ease": 2.35,
       "streak": 5,
@@ -2266,7 +2266,7 @@
         "そう (visual appearance) vs でしょう confused"
       ],
       "score": 4,
-      "next_review": "2026-10-29"
+      "next_review": "2026-12-17"
     },
     "UN4GL1::ndesu-nodesu": {
       "lesson_file": "grammar-index/grammar/ndesu-nodesu-explaining-reason.md",
@@ -2353,7 +2353,7 @@
         "ちょうど vs もう confusion (ちょうど9時 contradicts already-past meaning)"
       ],
       "score": 3,
-      "next_review": "2026-10-30"
+      "next_review": "2026-12-20"
     },
     "UN4GL1::sara-counter": {
       "lesson_file": "grammar-index/grammar/sara-dishes.md",
@@ -2391,7 +2391,7 @@
         "新しい adjective needs the full い ending (not 新し)"
       ],
       "score": 3,
-      "next_review": "2026-11-02"
+      "next_review": "2026-12-21"
     },
     "UN4GL1::nureru": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/nureru-to-get-wet.md",
@@ -2406,7 +2406,7 @@
         "群れる vs 濡れる confusion (typo - wrong reading/kanji)"
       ],
       "score": 4,
-      "next_review": "2026-11-13"
+      "next_review": "2026-12-30"
     },
     "UN4GL1::toru": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/toru-to-carry-hold-take-pass.md",
@@ -2419,7 +2419,7 @@
       "last_score": 3,
       "weak_points": [],
       "score": 3,
-      "next_review": "2026-11-09"
+      "next_review": "2026-12-29"
     },
     "UN4GL11::causative-form": {
       "lesson_file": "grammar-index/grammar/shiekikei-causative-form.md",
@@ -2438,7 +2438,7 @@
       "last_reviewed": "2026-09-04",
       "last_score": 2,
       "score": 2,
-      "next_review": "2026-10-29"
+      "next_review": "2026-12-17"
     },
     "UN4GL11::is-the-most-important": {
       "lesson_file": "grammar-index/grammar/ngadesu-n-is-the-most-important.md",
@@ -2457,7 +2457,7 @@
       "last_reviewed": "2026-09-06",
       "last_score": 4,
       "score": 4,
-      "next_review": "2026-11-15"
+      "next_review": "2026-12-31"
     },
     "UN4GL12::imperative-form": {
       "lesson_file": "grammar-index/grammar/meireikei-imperative-form.md",
@@ -2487,7 +2487,7 @@
         "register clash: polite です after blunt 入るな (use plain 会議中だ)"
       ],
       "score": 3,
-      "next_review": "2026-11-10"
+      "next_review": "2026-12-30"
     },
     "UN4GL12::masukei-nasai": {
       "lesson_file": "grammar-index/grammar/masu-nasai-giving-instructions.md",
@@ -2506,7 +2506,7 @@
         "教科書／テキスト vs 本 for textbook"
       ],
       "score": 3,
-      "next_review": "2026-11-29"
+      "next_review": "2027-01-07"
     },
     "UN4GL12::noni": {
       "lesson_file": "grammar-index/grammar/noni-even-though.md",
@@ -2525,7 +2525,7 @@
         "★ order: 〜と 言われた のに (passive + のに)"
       ],
       "score": 1,
-      "next_review": "2026-12-01"
+      "next_review": "2027-01-08"
     },
     "UN4GL12::n-ga-shimasu": {
       "lesson_file": "grammar-index/grammar/n-ga-shimasu.md",
@@ -2543,7 +2543,7 @@
         "did not produce におい/音/味/気 + がする construction"
       ],
       "score": 2,
-      "next_review": "2026-10-09"
+      "next_review": "2026-12-09"
     },
     "UN4GL12::n-no-hou-ga-adj-desu": {
       "lesson_file": "grammar-index/grammar/n-nohouga-adj-desu-n-is-more-adj.md",
@@ -2561,7 +2561,7 @@
         "adjective choice mismatch (好き vs いい)"
       ],
       "score": 2,
-      "next_review": "2026-10-11"
+      "next_review": "2026-12-10"
     },
     "UN4GL12::toiu-imi-desu": {
       "lesson_file": "grammar-index/grammar/toiuimidesu-means.md",
@@ -2595,7 +2595,7 @@
         "ば vs たら for hypotheticals"
       ],
       "score": 2,
-      "next_review": "2026-11-12"
+      "next_review": "2027-01-01"
     },
     "UN4GL2::toka-toka": {
       "lesson_file": "grammar-index/grammar/tokatoka-enumerate-examples.md",
@@ -2611,13 +2611,13 @@
         "sentence left incomplete after とか...とか - needs object marker + verb"
       ],
       "score": 2,
-      "next_review": "2026-10-11"
+      "next_review": "2026-12-10"
     },
     "UN4GL2::node": {
       "lesson_file": "grammar-index/grammar/node-because.md",
       "grammar_header": "。。。ので - because",
       "last_reviewed": "2026-08-02",
-      "next_review": "2026-10-11",
+      "next_review": "2026-12-10",
       "interval_days": 5,
       "ease": 2.2,
       "streak": 2,
@@ -2636,7 +2636,7 @@
       "lesson_file": "grammar-index/grammar/nnara-as-for.md",
       "grammar_header": "Nなら - as for,  jesli o tym mowa",
       "last_reviewed": "2026-08-02",
-      "next_review": "2026-10-08",
+      "next_review": "2026-12-08",
       "interval_days": 9,
       "ease": 2.35,
       "streak": 2,
@@ -2652,7 +2652,7 @@
       "lesson_file": "grammar-index/grammar/ha-contrastive-topic-marker.md",
       "grammar_header": "は - marks a phrase (already carrying another particle) as a contrastive topic",
       "last_reviewed": "2026-08-02",
-      "next_review": "2026-10-20",
+      "next_review": "2026-12-11",
       "interval_days": 25,
       "ease": 2.5,
       "streak": 3,
@@ -2667,7 +2667,7 @@
       "lesson_file": "grammar-index/grammar/itadakemasenka-polite-request.md",
       "grammar_header": "Vて いただけませんか - polite requests. Politer than てください",
       "last_reviewed": "2026-11-03",
-      "next_review": "2026-11-17",
+      "next_review": "2027-01-07",
       "interval_days": 13,
       "ease": 2.05,
       "streak": 4,
@@ -2684,7 +2684,7 @@
       "lesson_file": "grammar-index/grammar/vte-agemasu.md",
       "grammar_header": "Aは + Bに + Vて形 + あげます - I do something for someone",
       "last_reviewed": "2026-09-02",
-      "next_review": "2026-10-26",
+      "next_review": "2026-12-13",
       "interval_days": 28,
       "ease": 2.35,
       "streak": 4,
@@ -2719,7 +2719,7 @@
       "lesson_file": "grammar-index/grammar/vte-moraimasu.md",
       "grammar_header": "Vて形 + もらいます - somebody helped you with something that you asked to do",
       "last_reviewed": "2026-10-13",
-      "next_review": "2026-11-08",
+      "next_review": "2026-12-27",
       "interval_days": 11,
       "ease": 2.2,
       "streak": 3,
@@ -2738,7 +2738,7 @@
       "lesson_file": "grammar-index/grammar/vte-arimasu-resultant-state.md",
       "grammar_header": "Vて形 + あります - explain conditions/situations of an object - current or continuous states",
       "last_reviewed": "2026-10-13",
-      "next_review": "2026-11-04",
+      "next_review": "2026-12-23",
       "interval_days": 21,
       "ease": 2.35,
       "streak": 3,
@@ -2836,7 +2836,7 @@
         "added unnecessary です after すみません before が"
       ],
       "score": 2,
-      "next_review": "2026-11-01",
+      "next_review": "2026-12-21",
       "also_lessons": [
         "UN5GL14"
       ]
@@ -2855,7 +2855,7 @@
         "used は instead of が when highlighting/pointing out the answer among options (recurred)"
       ],
       "score": 4,
-      "next_review": "2026-11-17"
+      "next_review": "2027-01-01"
     },
     "UN5GL8::tomaru-ni": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/tomaru-to-stay-the-night.md",
@@ -2871,7 +2871,7 @@
         "で instead of に with 泊まる"
       ],
       "score": 2,
-      "next_review": "2026-12-06"
+      "next_review": "2027-01-12"
     },
     "UN5GL8::shiru": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/shiru.md",
@@ -2889,7 +2889,7 @@
         "聞く: person asked takes に, not を"
       ],
       "score": 3,
-      "next_review": "2026-12-04",
+      "next_review": "2027-01-12",
       "also_lessons": [
         "UN5GL10"
       ]
@@ -2898,7 +2898,7 @@
       "lesson_file": "grammar-index/grammar/dai-counter.md",
       "grammar_header": "台(だい) - urządzenia mechaniczne, elektroniczne, pojazdy",
       "last_reviewed": "2026-09-16",
-      "next_review": "2026-10-28",
+      "next_review": "2026-12-16",
       "interval_days": 21,
       "ease": 2.35,
       "streak": 3,
@@ -2916,7 +2916,7 @@
       "lesson_file": "grammar-index/grammar/sonkeikei-passive-form.md",
       "grammar_header": "1. **動詞(どうし)の尊敬形(そんけいけい) - respectful forms of verbs**",
       "last_reviewed": "2026-10-25",
-      "next_review": "2026-11-15",
+      "next_review": "2027-01-05",
       "interval_days": 6,
       "ease": 2.05,
       "streak": 3,
@@ -2949,7 +2949,7 @@
       "lesson_file": "grammar-index/grammar/o-vmasu-ninarimasu.md",
       "grammar_header": "**3. お + V「ます形」になります**",
       "last_reviewed": "2026-10-25",
-      "next_review": "2026-11-16",
+      "next_review": "2027-01-06",
       "interval_days": 6,
       "ease": 2.05,
       "streak": 3,
@@ -2967,7 +2967,7 @@
       "lesson_file": "grammar-index/grammar/sonkeigo-o-go-prefix-nouns-adjectives-adverbs.md",
       "grammar_header": "Nouns, adjectives, adverbs",
       "last_reviewed": "2026-10-19",
-      "next_review": "2026-11-12",
+      "next_review": "2027-01-03",
       "interval_days": 5,
       "ease": 2.0,
       "streak": 2,
@@ -2986,7 +2986,7 @@
       "lesson_file": "grammar-index/grammar/sonkeigo-polite-people-reference.md",
       "grammar_header": "People",
       "last_reviewed": "2026-09-19",
-      "next_review": "2026-11-05",
+      "next_review": "2026-12-24",
       "interval_days": 4,
       "ease": 2.0,
       "streak": 1,
@@ -3004,7 +3004,7 @@
       "lesson_file": "grammar-index/grammar/te-form-itadaku-kudasaru-favor-received.md",
       "grammar_header": "Vて形＋いただく (favor received, kenjougo)",
       "last_reviewed": "2026-09-19",
-      "next_review": "2026-11-05",
+      "next_review": "2026-12-24",
       "interval_days": 4,
       "ease": 2.0,
       "streak": 1,
@@ -3029,7 +3029,7 @@
       "lesson_file": "grammar-index/grammar/te-form-itadaku-kudasaru-favor-received.md",
       "grammar_header": "Vて形＋くださる (favor given, sonkeigo)",
       "last_reviewed": "2026-09-19",
-      "next_review": "2026-11-05",
+      "next_review": "2026-12-24",
       "interval_days": 4,
       "ease": 2.0,
       "streak": 1,
@@ -3054,7 +3054,7 @@
       "lesson_file": "grammar-index/grammar/kudasaimasenka-polite-request.md",
       "grammar_header": "Vて形＋くださいませんか politer form of くれませんか - could you please (do smth for me)",
       "last_reviewed": "2026-10-25",
-      "next_review": "2026-11-16",
+      "next_review": "2027-01-06",
       "interval_days": 6,
       "ease": 2.05,
       "streak": 3,
@@ -3071,7 +3071,7 @@
       "lesson_file": "grammar-index/grammar/baai-in-case-of-if.md",
       "grammar_header": "。。。場合は, 。。。 - in case of, if",
       "last_reviewed": "2026-10-25",
-      "next_review": "2026-11-16",
+      "next_review": "2027-01-06",
       "interval_days": 6,
       "ease": 2.05,
       "streak": 3,
@@ -3090,7 +3090,7 @@
       "lesson_file": "grammar-index/grammar/kenjougo-humble-expressions.md",
       "grammar_header": "謙譲語（けんじょうご） - humble expressions",
       "last_reviewed": "2026-09-19",
-      "next_review": "2026-11-06",
+      "next_review": "2026-12-25",
       "interval_days": 11,
       "ease": 2.2,
       "streak": 3,
@@ -3105,7 +3105,7 @@
       "lesson_file": "grammar-index/grammar/gozaimasu-polite-arimasu-desu.md",
       "grammar_header": "ございます - polite arimasu、desu",
       "last_reviewed": "2026-08-18",
-      "next_review": "2026-10-08",
+      "next_review": "2026-12-09",
       "interval_days": 5,
       "ease": 2.2,
       "streak": 2,
@@ -3121,7 +3121,7 @@
       "lesson_file": "grammar-index/grammar/vocabulary/Adverbs/nakanaka-quite.md",
       "grammar_header": "なかなか - quite",
       "last_reviewed": "2026-08-18",
-      "next_review": "2026-10-08",
+      "next_review": "2026-12-08",
       "interval_days": 5,
       "ease": 2.2,
       "streak": 2,
@@ -3137,7 +3137,7 @@
       "lesson_file": "grammar-index/grammar/vocabulary/Adverbs/hotondo-almost-amount.md",
       "grammar_header": "ほとんど - almost (amount)",
       "last_reviewed": "2026-08-18",
-      "next_review": "2026-10-08",
+      "next_review": "2026-12-08",
       "interval_days": 5,
       "ease": 2.2,
       "streak": 2,
@@ -3153,7 +3153,7 @@
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/shiraseru-to-inform-let-know.md",
       "grammar_header": "知らせる（し）- to inform, let know",
       "last_reviewed": "2026-08-18",
-      "next_review": "2026-10-08",
+      "next_review": "2026-12-08",
       "interval_days": 5,
       "ease": 2.2,
       "streak": 2,
@@ -3169,7 +3169,7 @@
       "lesson_file": "grammar-index/grammar/vocabulary/Nouns/bun-portion-range.md",
       "grammar_header": "分(ぶん) - portion, range",
       "last_reviewed": "2026-08-18",
-      "next_review": "2026-10-09",
+      "next_review": "2026-12-09",
       "interval_days": 5,
       "ease": 2.2,
       "streak": 2,
@@ -3257,7 +3257,7 @@
         "avoided な-adjective by substituting い-adjective 難しい instead of producing na-adj past negative conjugation (大変ではありませんでした)"
       ],
       "score": 3,
-      "next_review": "2026-10-09"
+      "next_review": "2026-12-10"
     },
     "UN5GL9::n-na-adj-desu": {
       "lesson_file": "grammar-index/grammar/naadj-noun.md",
@@ -3269,7 +3269,7 @@
       "total_reviews": 3,
       "last_score": 4,
       "weak_points": [],
-      "next_review": "2026-10-27",
+      "next_review": "2026-12-16",
       "score": 4
     },
     "UN5GL9::n1-na-adj-na-n2": {
@@ -3284,7 +3284,7 @@
       "weak_points": [
         "produced predicative sentence (Nはadjです) instead of attributive な+N noun phrase"
       ],
-      "next_review": "2026-11-20",
+      "next_review": "2027-01-04",
       "score": 4
     },
     "UN5GL9::n-na-adj-de": {
@@ -3299,7 +3299,7 @@
       "weak_points": [
         "plain negative じゃない vs polite ではありません"
       ],
-      "next_review": "2026-10-27",
+      "next_review": "2026-12-15",
       "score": 4
     },
     "UN5GL9::kara-because": {
@@ -3318,7 +3318,7 @@
         "ので used instead of から before own suggestion",
         "polite volitional 寝ましょう (ねろう / 練 kanji)"
       ],
-      "next_review": "2026-11-30",
+      "next_review": "2027-01-08",
       "score": 2
     },
     "UN5GL9::yo-particle": {
@@ -3334,7 +3334,7 @@
         "explanation of よ vs ね contrast incomplete (only covered よ, not ね)",
         "い-adjective + だ before よ — い-adjectives never take だ (寒いだよ → 寒いですよ/寒いよ)"
       ],
-      "next_review": "2026-11-22",
+      "next_review": "2027-01-04",
       "score": 4
     },
     "UN5GL9::taihen": {
@@ -3350,7 +3350,7 @@
         "confused 大変 with 難しい; needs past tense でした"
       ],
       "score": 4,
-      "next_review": "2026-10-29"
+      "next_review": "2026-12-18"
     },
     "UN5GL9::takusan": {
       "lesson_file": "grammar-index/grammar/vocabulary/Nouns/takusan.md",
@@ -3369,7 +3369,7 @@
         "dropped location phrase / plain ある vs polite あります"
       ],
       "score": 3,
-      "next_review": "2026-11-04"
+      "next_review": "2026-12-23"
     },
     "UN5GL9::itsumo": {
       "lesson_file": "grammar-index/grammar/vocabulary/Nouns/itsumo-always-usual.md",
@@ -3383,7 +3383,7 @@
       "weak_points": [
         "dropped の — いつも(の) noun-modifier vs adverb いつも distinction"
       ],
-      "next_review": "2026-11-01",
+      "next_review": "2026-12-21",
       "score": 3
     },
     "UN5GL9::betsubetsu": {
@@ -3398,7 +3398,7 @@
       "weak_points": [
         "別々 takes に before the verb, not で"
       ],
-      "next_review": "2026-11-08",
+      "next_review": "2026-12-28",
       "score": 4
     },
     "UN5GL9::tokoro": {
@@ -3416,7 +3416,7 @@
         "いい所に construction for timing sense not attempted (recurred)"
       ],
       "score": 4,
-      "next_review": "2026-11-23"
+      "next_review": "2027-01-06"
     },
     "UN5GL10::personal-pronouns-i": {
       "interval_days": 18,
@@ -3431,7 +3431,7 @@
       "last_reviewed": "2026-09-09",
       "last_score": 2,
       "score": 2,
-      "next_review": "2026-10-28"
+      "next_review": "2026-12-16"
     },
     "UN5GL10::personal-pronouns-you-third-person": {
       "interval_days": 51,
@@ -3444,7 +3444,7 @@
       "last_reviewed": "2026-08-17",
       "last_score": 4,
       "score": 4,
-      "next_review": "2026-11-02"
+      "next_review": "2026-12-22"
     },
     "UN5GL10::stopniowanie": {
       "interval_days": 51,
@@ -3459,7 +3459,7 @@
       "last_reviewed": "2026-08-17",
       "last_score": 4,
       "score": 4,
-      "next_review": "2026-11-02"
+      "next_review": "2026-12-22"
     },
     "UN5GL10::go-somewhere-for-a-certain-objective": {
       "interval_days": 14,
@@ -3476,7 +3476,7 @@
       "last_reviewed": "2026-09-09",
       "last_score": 2,
       "score": 2,
-      "next_review": "2026-11-02"
+      "next_review": "2026-12-22"
     },
     "UN5GL10::n1-wa-n2-ga-adj": {
       "interval_days": 39,
@@ -3493,7 +3493,7 @@
       "last_reviewed": "2026-09-16",
       "last_score": 4,
       "score": 4,
-      "next_review": "2026-11-12"
+      "next_review": "2026-12-30"
     },
     "UN5GL10::made-ni-time": {
       "interval_days": 51,
@@ -3506,7 +3506,7 @@
       "last_reviewed": "2026-08-17",
       "last_score": 4,
       "score": 4,
-      "next_review": "2026-11-02"
+      "next_review": "2026-12-22"
     },
     "UN5GL10::made-place": {
       "interval_days": 63,
@@ -3522,7 +3522,7 @@
       "last_reviewed": "2026-09-07",
       "last_score": 3,
       "score": 3,
-      "next_review": "2026-11-24"
+      "next_review": "2027-01-05"
     },
     "UN5GL10::nakereba-narimasen": {
       "interval_days": 34,
@@ -3538,7 +3538,7 @@
       "last_reviewed": "2026-08-13",
       "last_score": 3,
       "score": 3,
-      "next_review": "2026-10-11"
+      "next_review": "2026-12-11"
     },
     "UN5GL10::abbreviation-ga-ha-wo-ni": {
       "interval_days": 20,
@@ -3554,7 +3554,7 @@
       "last_reviewed": "2026-09-16",
       "last_score": 2,
       "score": 2,
-      "next_review": "2026-11-04"
+      "next_review": "2026-12-23"
     },
     "UN5GL10::suki-kirai": {
       "interval_days": 51,
@@ -3567,7 +3567,7 @@
       "last_reviewed": "2026-08-17",
       "last_score": 4,
       "score": 4,
-      "next_review": "2026-11-02"
+      "next_review": "2026-12-22"
     },
     "UN5GL10::jouzu-heta": {
       "interval_days": 164,
@@ -3596,7 +3596,7 @@
       "last_reviewed": "2026-08-17",
       "last_score": 4,
       "score": 4,
-      "next_review": "2026-11-02"
+      "next_review": "2026-12-22"
     },
     "UN5GL10::donna-n": {
       "interval_days": 51,
@@ -3611,7 +3611,7 @@
       "last_reviewed": "2026-08-17",
       "last_score": 4,
       "score": 4,
-      "next_review": "2026-10-27"
+      "next_review": "2026-12-14"
     },
     "UN5GL10::wakaru": {
       "interval_days": 39,
@@ -3627,7 +3627,7 @@
       "last_reviewed": "2026-10-25",
       "last_score": 3,
       "score": 3,
-      "next_review": "2026-12-04"
+      "next_review": "2027-01-11"
     },
     "UN5GL10::kaesu": {
       "interval_days": 39,
@@ -3643,7 +3643,7 @@
       "last_reviewed": "2026-10-25",
       "last_score": 3,
       "score": 3,
-      "next_review": "2026-12-04"
+      "next_review": "2027-01-11"
     },
     "UN5GL10::kakaru": {
       "interval_days": 29,
@@ -3659,7 +3659,7 @@
       "last_reviewed": "2026-08-17",
       "last_score": 3,
       "score": 3,
-      "next_review": "2026-10-09"
+      "next_review": "2026-12-09"
     },
     "UN5GL10::ageru": {
       "interval_days": 14,
@@ -3672,7 +3672,7 @@
       "last_reviewed": "2026-07-31",
       "last_score": 4,
       "score": 4,
-      "next_review": "2026-10-09"
+      "next_review": "2026-12-09"
     },
     "UN5GL10::kasu": {
       "interval_days": 14,
@@ -3685,7 +3685,7 @@
       "last_reviewed": "2026-07-31",
       "last_score": 4,
       "score": 4,
-      "next_review": "2026-10-09"
+      "next_review": "2026-12-09"
     },
     "UN5GL10::oshieru": {
       "interval_days": 14,
@@ -3698,7 +3698,7 @@
       "last_reviewed": "2026-07-31",
       "last_score": 4,
       "score": 4,
-      "next_review": "2026-10-09"
+      "next_review": "2026-12-10"
     },
     "UN5GL10::morau": {
       "interval_days": 45,
@@ -3714,7 +3714,7 @@
       "last_reviewed": "2026-08-17",
       "last_score": 4,
       "score": 4,
-      "next_review": "2026-10-27"
+      "next_review": "2026-12-15"
     },
     "UN5GL10::kariru": {
       "interval_days": 14,
@@ -3729,7 +3729,7 @@
       "last_reviewed": "2026-07-31",
       "last_score": 4,
       "score": 4,
-      "next_review": "2026-10-11"
+      "next_review": "2026-12-10"
     },
     "UN5GL10::narau": {
       "interval_days": 11,
@@ -3744,7 +3744,7 @@
       "last_reviewed": "2026-08-02",
       "last_score": 3,
       "score": 3,
-      "next_review": "2026-10-09"
+      "next_review": "2026-12-09"
     },
     "UN5GL11::n-wo-vs-n-wa": {
       "lesson_file": "grammar-index/grammar/n-wo-vs-n-ha.md",
@@ -3760,7 +3760,7 @@
       ],
       "last_reviewed": "2026-10-14",
       "last_score": 3,
-      "next_review": "2026-11-04",
+      "next_review": "2026-12-23",
       "score": 3
     },
     "UN5GL11::v-teiru-teinai": {
@@ -3775,7 +3775,7 @@
       ],
       "last_reviewed": "2026-10-13",
       "last_score": 4,
-      "next_review": "2026-12-04",
+      "next_review": "2027-01-11",
       "score": 4
     },
     "UN5GL11::dareka": {
@@ -3807,7 +3807,7 @@
       ],
       "last_reviewed": "2026-10-14",
       "last_score": 3,
-      "next_review": "2026-11-13",
+      "next_review": "2026-12-31",
       "score": 3
     },
     "UN5GL11::nanika": {
@@ -3823,7 +3823,7 @@
       ],
       "last_reviewed": "2026-10-15",
       "last_score": 3,
-      "next_review": "2026-11-24",
+      "next_review": "2027-01-06",
       "score": 3
     },
     "UN5GL11::nanimo": {
@@ -3839,7 +3839,7 @@
       ],
       "last_reviewed": "2026-10-14",
       "last_score": 4,
-      "next_review": "2026-11-23",
+      "next_review": "2027-01-05",
       "score": 4
     },
     "UN5GL11::dokoka": {
@@ -3856,7 +3856,7 @@
       ],
       "last_reviewed": "2026-10-13",
       "last_score": 3,
-      "next_review": "2026-11-17",
+      "next_review": "2027-01-01",
       "score": 3
     },
     "UN5GL11::dokomo-dokoemo": {
@@ -3890,7 +3890,7 @@
       ],
       "last_reviewed": "2026-10-13",
       "last_score": 3,
-      "next_review": "2026-11-17",
+      "next_review": "2027-01-03",
       "score": 3
     },
     "UN5GL11::mae-ni": {
@@ -3906,7 +3906,7 @@
       ],
       "last_reviewed": "2026-09-03",
       "last_score": 4,
-      "next_review": "2026-11-05",
+      "next_review": "2026-12-24",
       "score": 4
     },
     "UN5GL11::ato-de": {
@@ -3922,7 +3922,7 @@
       ],
       "last_reviewed": "2026-09-04",
       "last_score": 3,
-      "next_review": "2026-10-29",
+      "next_review": "2026-12-17",
       "score": 3
     },
     "UN5GL11::tekara": {
@@ -3938,7 +3938,7 @@
       ],
       "last_reviewed": "2026-10-15",
       "last_score": 2,
-      "next_review": "2026-11-10",
+      "next_review": "2026-12-31",
       "score": 2
     },
     "UN5GL11::sai-counter": {
@@ -3955,7 +3955,7 @@
       ],
       "last_reviewed": "2026-10-15",
       "last_score": 4,
-      "next_review": "2026-11-30",
+      "next_review": "2027-01-07",
       "score": 4
     },
     "UN5GL11::okuru": {
@@ -3972,7 +3972,7 @@
       ],
       "last_reviewed": "2026-09-03",
       "last_score": 3,
-      "next_review": "2026-10-26",
+      "next_review": "2026-12-14",
       "score": 3
     },
     "UN5GL11::naru": {
@@ -3996,7 +3996,7 @@
       "lesson_file": "grammar-index/grammar/kenjougo-tokubetsunadoushi.md",
       "grammar_header": "特別な動詞（とくべつなどうし）",
       "last_reviewed": "2026-09-05",
-      "next_review": "2026-10-29",
+      "next_review": "2026-12-17",
       "interval_days": 1,
       "ease": 2.1,
       "streak": 0,
@@ -4012,7 +4012,7 @@
       "lesson_file": "grammar-index/grammar/o-go-v-masushimasu.md",
       "grammar_header": "お・ご V『ます形」します",
       "last_reviewed": "2026-09-05",
-      "next_review": "2026-10-30",
+      "next_review": "2026-12-18",
       "interval_days": 2,
       "ease": 2.3,
       "streak": 1,
@@ -4027,7 +4027,7 @@
       "lesson_file": "grammar-index/grammar/o-go-v-masuitashimasu.md",
       "grammar_header": "お・ご V「ます形」いたします",
       "last_reviewed": "2026-09-05",
-      "next_review": "2026-10-30",
+      "next_review": "2026-12-18",
       "interval_days": 2,
       "ease": 2.3,
       "streak": 1,
@@ -4043,7 +4043,7 @@
       "lesson_file": "grammar-index/grammar/teineigo-polite-expressions.md",
       "grammar_header": "丁寧語（ていねいご) - Polite expressions",
       "last_reviewed": "2026-09-05",
-      "next_review": "2026-10-29",
+      "next_review": "2026-12-17",
       "interval_days": 1,
       "ease": 2.15,
       "streak": 1,
@@ -4059,7 +4059,7 @@
       "lesson_file": "grammar-index/grammar/uchi-soto-in-group-out-group.md",
       "grammar_header": "ウチ・ソト (Uchi-Soto) - In-group / Out-group",
       "last_reviewed": "2026-09-05",
-      "next_review": "2026-10-30",
+      "next_review": "2026-12-18",
       "interval_days": 1,
       "ease": 2.15,
       "streak": 1,
@@ -4075,7 +4075,7 @@
       "lesson_file": "grammar-index/grammar/vteorimasu-humble-progressive-state-form.md",
       "grammar_header": "V「て形」おります - Humble progressive / state form",
       "last_reviewed": "2026-09-05",
-      "next_review": "2026-10-30",
+      "next_review": "2026-12-18",
       "interval_days": 1,
       "ease": 2.15,
       "streak": 1,
@@ -4091,7 +4091,7 @@
       "lesson_file": "grammar-index/grammar/vteirasshaimasu-respectful-progressive-state-form.md",
       "grammar_header": "V「て形」いらっしゃいます - Respectful (尊敬語) progressive/state form",
       "last_reviewed": "2026-09-05",
-      "next_review": "2026-10-30",
+      "next_review": "2026-12-18",
       "interval_days": 1,
       "ease": 2.15,
       "streak": 1,
@@ -4107,7 +4107,7 @@
       "lesson_file": "grammar-index/grammar/o-go-v-masukudasai-respectful-request-form.md",
       "grammar_header": "お/ご V「ます形」ください - Respectful request form (尊敬語)",
       "last_reviewed": "2026-09-05",
-      "next_review": "2026-10-30",
+      "next_review": "2026-12-18",
       "interval_days": 1,
       "ease": 2.15,
       "streak": 1,
@@ -4132,7 +4132,7 @@
       "last_reviewed": "2026-09-06",
       "last_score": 2,
       "score": 2,
-      "next_review": "2026-11-01",
+      "next_review": "2026-12-20",
       "weak_points": [
         "を vs に for intransitive causative object marking (recurred again — 学生に instead of 学生を)",
         "帰る causative conjugation (帰らせる, not 帰させる) — godan exception verb — recurring error",
@@ -4150,7 +4150,7 @@
       "last_reviewed": "2026-09-06",
       "last_score": 3,
       "score": 3,
-      "next_review": "2026-10-30",
+      "next_review": "2026-12-18",
       "weak_points": [
         "新入生 vs 新人 - wrong word choice for 'new employee' (used 'new student' instead)",
         "missing の in 子供の頃",
@@ -4167,7 +4167,7 @@
       "last_reviewed": "2026-09-06",
       "last_score": 1,
       "score": 1,
-      "next_review": "2026-11-01",
+      "next_review": "2026-12-20",
       "weak_points": [
         "could not produce either causative-request tier this session (moderate or highest superior)",
         "causative+ていただけませんか not produced (skipped)",
@@ -4184,7 +4184,7 @@
       "streak": 1,
       "total_reviews": 1,
       "weak_points": [],
-      "next_review": "2026-10-11",
+      "next_review": "2026-12-10",
       "last_reviewed": "2026-08-02",
       "last_score": 3,
       "score": 3
@@ -4217,7 +4217,7 @@
         "active 盗みました instead of passive 盗まれました",
         "誰 (who) vs 誰か (someone)"
       ],
-      "next_review": "2026-11-04",
+      "next_review": "2026-12-23",
       "last_reviewed": "2026-10-13",
       "last_score": 3,
       "score": 3
@@ -4234,7 +4234,7 @@
         "passive + ている sentence omitted",
         "城 vocab gap"
       ],
-      "next_review": "2026-11-04",
+      "next_review": "2026-12-23",
       "last_reviewed": "2026-10-13",
       "last_score": 3,
       "score": 3
@@ -4252,7 +4252,7 @@
         "革 (leather) vocab gap — recurring",
         "general-fact tense 作られます/ています vs 作られた"
       ],
-      "next_review": "2026-11-04",
+      "next_review": "2026-12-23",
       "last_reviewed": "2026-10-13",
       "last_score": 3,
       "score": 3
@@ -4271,7 +4271,7 @@
         "いかがですか offer form",
         "negative ほしくない takes は not が"
       ],
-      "next_review": "2026-11-05",
+      "next_review": "2026-12-24",
       "score": 4
     },
     "UN5GL13::yori-comparing-2-things": {
@@ -4286,7 +4286,7 @@
       "weak_points": [
         "い-adj past 高かった (not 高いでした)"
       ],
-      "next_review": "2026-11-06",
+      "next_review": "2026-12-27",
       "score": 3
     },
     "UN5GL13::dochira-no-hou-ga": {
@@ -4302,7 +4302,7 @@
         "どちらが...ですか — missing が/か",
         "extra が before の方が"
       ],
-      "next_review": "2026-11-06",
+      "next_review": "2026-12-27",
       "score": 4
     },
     "UN5GL13::no-naka-de-ichiban": {
@@ -4318,7 +4318,7 @@
         "どこ vs どれ for locations",
         "extra が in 一番が好き"
       ],
-      "next_review": "2026-11-05",
+      "next_review": "2026-12-25",
       "score": 3
     },
     "UN5GL13::adj-no-substitute-of-noun": {
@@ -4331,7 +4331,7 @@
       "total_reviews": 2,
       "last_score": 4,
       "weak_points": [],
-      "next_review": "2026-10-27",
+      "next_review": "2026-12-15",
       "score": 4
     },
     "UN5GL13::wo-kudasai": {
@@ -4348,7 +4348,7 @@
         "あの needs a noun after it",
         "は instead of を on requested item"
       ],
-      "next_review": "2026-11-05",
+      "next_review": "2026-12-25",
       "score": 3
     },
     "UN5GL13::choudo": {
@@ -4361,7 +4361,7 @@
       "total_reviews": 2,
       "last_score": 4,
       "weak_points": [],
-      "next_review": "2026-10-29",
+      "next_review": "2026-12-17",
       "score": 4
     },
     "UN5GL13::to-omoimasu": {
@@ -4374,7 +4374,7 @@
       "total_reviews": 2,
       "last_score": 4,
       "weak_points": [],
-      "next_review": "2026-10-30",
+      "next_review": "2026-12-18",
       "score": 4
     },
     "UN5GL13::to-iimasu": {
@@ -4392,7 +4392,7 @@
         "country name spelling マレーシア",
         "何と言いますか for \"how do you say X\""
       ],
-      "next_review": "2026-11-11",
+      "next_review": "2027-01-03",
       "score": 2
     },
     "UN5GL15::listing-activities-vtari-shimasu": {
@@ -4408,7 +4408,7 @@
       "weak_points": [
         "たり-form confused with たい (want to)"
       ],
-      "next_review": "2026-10-28"
+      "next_review": "2026-12-16"
     },
     "UN5GL15::nagara-while": {
       "lesson_file": "grammar-index/grammar/nagara.md",
@@ -4421,7 +4421,7 @@
       "streak": 2,
       "total_reviews": 2,
       "weak_points": [],
-      "next_review": "2026-10-28"
+      "next_review": "2026-12-16"
     },
     "UN5GL15::a-toki-b-while-a-b": {
       "lesson_file": "grammar-index/grammar/toki-non-past.md",
@@ -4439,7 +4439,7 @@
         "past tense required before とき for completed past action",
         "で vs に after location — で marks action, に marks existence (いない/いる)"
       ],
-      "next_review": "2026-10-28"
+      "next_review": "2026-12-16"
     },
     "UN5GL15::vta-toki-v-after-doing": {
       "lesson_file": "grammar-index/grammar/toki-past.md",
@@ -4454,7 +4454,7 @@
       "weak_points": [
         "avoided target とき construction, used てから／た後で instead"
       ],
-      "next_review": "2026-10-28"
+      "next_review": "2026-12-17"
     },
     "UN5GL15::shumi-hobby": {
       "lesson_file": "grammar-index/grammar/vocabulary/Nouns/shumi-hobby.md",
@@ -4467,7 +4467,7 @@
       "streak": 2,
       "total_reviews": 2,
       "weak_points": [],
-      "next_review": "2026-10-28"
+      "next_review": "2026-12-16"
     },
     "UN5GL15::watasu-to-hand-over": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/watasu-to-hand-over.md",
@@ -4532,7 +4532,7 @@
         "を used instead of に after 電話する (target person)"
       ],
       "score": 3,
-      "next_review": "2026-11-01"
+      "next_review": "2026-12-21"
     },
     "UN5GL14::vplain-n-noun-modifier": {
       "lesson_file": "grammar-index/grammar/vplain-n-use-verb-to-modify-noun.md",
@@ -4550,7 +4550,7 @@
         "ている for ongoing action in modifying clause"
       ],
       "score": 3,
-      "next_review": "2026-11-23"
+      "next_review": "2027-01-05"
     },
     "UN5GL14::subject-de-v": {
       "lesson_file": "grammar-index/grammar/subject-de-v-who-performs-action.md",
@@ -4566,7 +4566,7 @@
         "で marking who performs action still not produced (used クラスの全部は instead)"
       ],
       "score": 3,
-      "next_review": "2026-11-01"
+      "next_review": "2026-12-21"
     },
     "UN5GL14::n-dake": {
       "lesson_file": "grammar-index/grammar/ndake-only-n.md",
@@ -4579,7 +4579,7 @@
       "last_score": 4,
       "weak_points": [],
       "score": 4,
-      "next_review": "2026-12-01"
+      "next_review": "2027-01-08"
     },
     "UN5GL14::counter-kai": {
       "lesson_file": "grammar-index/grammar/times.md",
@@ -4595,7 +4595,7 @@
         "sports take する, not 遊ぶ (テニスをする)"
       ],
       "score": 4,
-      "next_review": "2026-12-01"
+      "next_review": "2027-01-08"
     },
     "UN5GL14::counter-hiki": {
       "lesson_file": "grammar-index/grammar/hiki-small-animals-fish-insects.md",
@@ -4613,7 +4613,7 @@
         "no particle between counter and verb (六匹います)"
       ],
       "score": 3,
-      "next_review": "2026-11-23"
+      "next_review": "2027-01-05"
     },
     "UN5GL14::counter-hai": {
       "lesson_file": "grammar-index/grammar/hai-pai-bai-number-of-cups-glasses-of-liquid.md",
@@ -4628,7 +4628,7 @@
         "三杯 rendaku: さんばい not さんはい"
       ],
       "score": 3,
-      "next_review": "2026-11-01"
+      "next_review": "2026-12-20"
     },
     "UN5GL14::counter-hon": {
       "lesson_file": "grammar-index/grammar/hon-long-items.md",
@@ -4645,7 +4645,7 @@
         "1本 = いっぽん not いちほん"
       ],
       "score": 2,
-      "next_review": "2026-11-15"
+      "next_review": "2027-01-06"
     },
     "UN5GL14::counter-satsu": {
       "lesson_file": "grammar-index/grammar/satsu-number-of-books.md",
@@ -4660,7 +4660,7 @@
         "10冊 = じゅっさつ, not じゅうさつ"
       ],
       "score": 3,
-      "next_review": "2026-12-02"
+      "next_review": "2027-01-10"
     },
     "UN5GL14::kai-period": {
       "lesson_file": "grammar-index/grammar/kai-frequency.md",
@@ -4676,7 +4676,7 @@
         "週(しゅう) written as 種(しゅ) — kanji confusion"
       ],
       "score": 3,
-      "next_review": "2026-11-01"
+      "next_review": "2026-12-20"
     },
     "UN5GL14::hanasu": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/hana-to-talk.md",
@@ -4693,7 +4693,7 @@
         "を with 話す's language object still avoided (used potential form 話せます＋が)"
       ],
       "score": 3,
-      "next_review": "2026-11-01"
+      "next_review": "2026-12-20"
     },
     "UN5GL14::shitsumon-suru": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/shitsumonsuru-to-ask-question.md",
@@ -4708,7 +4708,7 @@
         "confuses 質問する with the plain noun 質問; can't yet distinguish register from 聞く/伺う"
       ],
       "score": 3,
-      "next_review": "2026-11-01"
+      "next_review": "2026-12-21"
     },
     "UN5GL14::kotaeru": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/kota-to-answer.md",
@@ -4723,7 +4723,7 @@
         "に vs を after 答える — target of answer uses に"
       ],
       "score": 3,
-      "next_review": "2026-11-02"
+      "next_review": "2026-12-22"
     },
     "UN5GL14::oku": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/o-to-put-down.md",
@@ -4751,7 +4751,7 @@
         "頼む vs 手伝う confusion — used a direct request (手伝ってください-style) instead of 頼む for the 'ask for help' use case"
       ],
       "score": 4,
-      "next_review": "2026-12-01"
+      "next_review": "2027-01-10"
     },
     "UN5GL14::yobu": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/yo-to-call-invite.md",
@@ -4770,7 +4770,7 @@
         "no 私に with タクシーを呼んでください"
       ],
       "score": 4,
-      "next_review": "2026-11-08"
+      "next_review": "2026-12-28"
     },
     "UN5GL14::miseru": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/miseru-to-show.md",
@@ -4800,7 +4800,7 @@
       ],
       "last_reviewed": "2026-11-03",
       "last_score": 3,
-      "next_review": "2026-11-15",
+      "next_review": "2026-12-31",
       "score": 3
     },
     "UN4GL15::tokoro-desu-teiru-form": {
@@ -4817,7 +4817,7 @@
       ],
       "last_reviewed": "2026-11-30",
       "last_score": 1,
-      "next_review": "2026-12-01",
+      "next_review": "2027-01-10",
       "score": 1
     },
     "UN4GL15::tokoro-desu-ta-form": {
@@ -4833,7 +4833,7 @@
       ],
       "last_reviewed": "2026-10-23",
       "last_score": 1,
-      "next_review": "2026-11-13",
+      "next_review": "2027-01-04",
       "score": 1
     },
     "UN4GL15::marude": {
@@ -4852,7 +4852,7 @@
       ],
       "last_reviewed": "2026-10-23",
       "last_score": 1,
-      "next_review": "2026-11-13",
+      "next_review": "2027-01-04",
       "score": 1
     },
     "UN4GL15::you-desu": {
@@ -4871,7 +4871,7 @@
       ],
       "last_reviewed": "2026-10-23",
       "last_score": 1,
-      "next_review": "2026-11-13",
+      "next_review": "2027-01-05",
       "score": 1
     },
     "UN4GL15::you-ni-narimasu-naku-narimasu": {
@@ -4888,7 +4888,7 @@
       ],
       "last_reviewed": "2026-11-30",
       "last_score": 2,
-      "next_review": "2026-12-04",
+      "next_review": "2027-01-11",
       "score": 2
     },
     "UN4GL15::you-ni-shimasu": {
@@ -4904,7 +4904,7 @@
       ],
       "last_reviewed": "2026-11-30",
       "last_score": 2,
-      "next_review": "2026-12-04",
+      "next_review": "2027-01-11",
       "score": 2
     },
     "UN4GL15::te-form-hoshii-desu": {
@@ -4919,7 +4919,7 @@
       ],
       "last_reviewed": "2026-09-04",
       "last_score": 3,
-      "next_review": "2026-10-29",
+      "next_review": "2026-12-17",
       "score": 3
     },
     "UN4GL15::jou-tatami-counter": {
@@ -4934,7 +4934,7 @@
       ],
       "last_reviewed": "2026-09-09",
       "last_score": 3,
-      "next_review": "2026-11-06",
+      "next_review": "2026-12-25",
       "score": 3
     },
     "UN4GL15::yoru-stop-by": {
@@ -4969,7 +4969,7 @@
       ],
       "last_reviewed": "2026-11-03",
       "last_score": 2,
-      "next_review": "2026-11-17",
+      "next_review": "2027-01-07",
       "score": 2
     },
     "UN4GL1::konna-sonna-anna-demonstrative": {
@@ -5010,7 +5010,7 @@
       "lesson_file": "grammar-index/grammar/ta-kotogaarimasu-have-you-ever.md",
       "grammar_header": "た形 + ことがあります - have you ever",
       "last_reviewed": "2026-09-19",
-      "next_review": "2026-11-06",
+      "next_review": "2026-12-27",
       "interval_days": 5,
       "ease": 2.35,
       "streak": 2,
@@ -5026,7 +5026,7 @@
       "lesson_file": "grammar-index/grammar/ttakotogaarimashita-i-once-did-recalling-a-single-past-experience.md",
       "grammar_header": "行ったことがありました - I once did ~ (recalling a single past experience)",
       "last_reviewed": "2026-09-19",
-      "next_review": "2026-11-06",
+      "next_review": "2026-12-27",
       "interval_days": 5,
       "ease": 2.2,
       "streak": 2,
@@ -5042,7 +5042,7 @@
       "lesson_file": "JPLessons/Udemy/N5/Grammar/UN5GL12.md",
       "grammar_header": "V ふつう形 + でしょう - it seems",
       "last_reviewed": "2026-09-19",
-      "next_review": "2026-11-06",
+      "next_review": "2026-12-27",
       "interval_days": 5,
       "ease": 2.35,
       "streak": 2,
@@ -5057,7 +5057,7 @@
       "lesson_file": "grammar-index/grammar/teineikei-vs-futsuukei-polite-form-vs-plain-form.md",
       "grammar_header": "ていねいけい vs ふつうけい - polite form vs plain form",
       "last_reviewed": "2026-11-03",
-      "next_review": "2026-12-02",
+      "next_review": "2027-01-11",
       "interval_days": 29,
       "ease": 2.65,
       "streak": 3,
@@ -5073,7 +5073,7 @@
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/ni-nobo-climb.md",
       "grammar_header": "に＋登る（のぼ - climb)",
       "last_reviewed": "2026-11-03",
-      "next_review": "2026-12-02",
+      "next_review": "2027-01-10",
       "interval_days": 29,
       "ease": 2.65,
       "streak": 3,
@@ -5091,7 +5091,7 @@
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/ni-ka-to-win.md",
       "grammar_header": "に＋勝つ　（か）- to win",
       "last_reviewed": "2026-09-19",
-      "next_review": "2026-11-08",
+      "next_review": "2026-12-28",
       "interval_days": 5,
       "ease": 2.5,
       "streak": 2,
@@ -5106,7 +5106,7 @@
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/ga-fu-raining-snowing.md",
       "grammar_header": "が＋降る（ふ）- raining/snowing",
       "last_reviewed": "2026-10-21",
-      "next_review": "2026-11-06",
+      "next_review": "2026-12-27",
       "interval_days": 13,
       "ease": 2.65,
       "streak": 2,
@@ -5122,7 +5122,7 @@
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/ga-fu-blow.md",
       "grammar_header": "が＋吹く（ふ）- blow",
       "last_reviewed": "2026-10-21",
-      "next_review": "2026-11-08",
+      "next_review": "2026-12-28",
       "interval_days": 14,
       "ease": 2.8,
       "streak": 2,
@@ -5135,7 +5135,7 @@
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/ha-reru-ha-to-clear-up.md",
       "grammar_header": "は + 晴れる (は) - to clear up",
       "last_reviewed": "2026-10-21",
-      "next_review": "2026-11-09",
+      "next_review": "2026-12-29",
       "interval_days": 12,
       "ease": 2.5,
       "streak": 2,
@@ -5181,7 +5181,7 @@
     "UN5GL11::itsuka": {
       "lesson_file": "grammar-index/grammar/itsuka-someday.md",
       "grammar_header": "いつか - someday",
-      "next_review": "2026-11-05",
+      "next_review": "2026-12-24",
       "interval_days": 4,
       "ease": 2.65,
       "streak": 1,
@@ -5217,7 +5217,7 @@
         "used が instead of は for an already-known/established topic"
       ],
       "score": 2,
-      "next_review": "2026-11-04"
+      "next_review": "2026-12-23"
     },
     "UN5GL8::ga-subject-marker": {
       "lesson_file": "grammar-index/grammar/ga-subject-marker.md",
@@ -5232,12 +5232,12 @@
         "used は instead of が when pointing out/identifying the answer (recurred again)"
       ],
       "score": 2,
-      "next_review": "2026-11-05"
+      "next_review": "2026-12-25"
     },
     "UN5GL6::hairu-to-enter": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/hairu-to-enter.md",
       "grammar_header": "入る - to enter",
-      "next_review": "2026-11-09",
+      "next_review": "2026-12-29",
       "interval_days": 4,
       "ease": 2.65,
       "streak": 1,
@@ -5254,7 +5254,7 @@
     "UN5GL5::jisho-dictionary-form": {
       "lesson_file": "grammar-index/grammar/jisho-dictionary-form.md",
       "grammar_header": "辞書形（じしょ）- dictionary form",
-      "next_review": "2026-11-09",
+      "next_review": "2026-12-29",
       "interval_days": 4,
       "ease": 2.65,
       "streak": 1,
