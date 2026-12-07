@@ -33,29 +33,36 @@ determined from the Trigger. It produces `selected_entries` — a list of
 grammar point entries — which the session machinery then consumes exactly
 as if they came from a single lesson file.
 
+### Common definitions for both flows
+
+- **Weight** of an entry = its exercise count in this session (`_practice-grammar-common.md` → **Grammar point ID** → Entry weight): 1 for scoped and legacy hand-split entries; for whole-topic entries the `use-cases.py list` count of the linked file (min 1); 1 when `lesson_file` is not under `grammar-index/grammar/`.
+- **Sibling group** = entries sharing a non-null `parent_id`, or, for `legacy_split: true` entries, sharing a `lesson_file`. Every other entry is a group of its own. A group's weight = sum of its entries' weights.
+- **Grammar point** (for the `M grammar points` count) = one distinct `parent_id`; whole-topic and legacy hand-split entries count one each per key, except that legacy hand-split entries sharing a `lesson_file` count as one.
+- Read the top-level `key_aliases` object together with `grammar_points` (treat as `{}` if absent). It is used only to resolve old keys named by the user or by other skills; aliased keys are never drilled themselves (they no longer exist in `grammar_points`).
+- **Backlog warning** — in both flows, after step 3, count entries with `next_review < today` (overdue). If that count > `DAILY_CAP × 5` (`DAILY_CAP` from `.cowork/progress/load-control-rules.json`, default 10), print `Backlog: X reviews ≈ Y days at DAILY_CAP — consider pausing new lessons.` where X = overdue entry count and Y = ceil(sum of overdue weights / DAILY_CAP).
+
 ### TODAY flow
 
-1. Read `.cowork/progress/grammar-state.json`. If missing, treat state as empty.
+1. Read `.cowork/progress/grammar-state.json` (`grammar_points` and `key_aliases`). If missing, treat state as empty.
 2. Filter entries: keep only those where `next_review` is a valid ISO date (YYYY-MM-DD) AND `next_review == today` (exact string equality). Entries where `next_review < today` are NOT included. Entries where `next_review > today` are NOT included.
-3. Apply edge-case skips (see **Edge cases** below).
+3. Apply edge-case skips (see **Edge cases** below). Then apply the backlog warning.
 4. If 0 entries remain: print `Nothing is scheduled for today.` and stop.
-5. Print `count grammar points scheduled for today.` and proceed to session.
+5. Order the entries so each sibling group is contiguous (keep the state-file order of the group's first entry). Print `X exercises (Y grammar points) scheduled for today.` (X = sum of weights) and proceed to session.
 
 ### OVERDUE flow
 
-1. Read `.cowork/progress/grammar-state.json`. If missing, treat state as empty.
+1. Read `.cowork/progress/grammar-state.json` (`grammar_points` and `key_aliases`). If missing, treat state as empty.
 2. Filter entries: keep only those where `next_review` is a valid ISO date (YYYY-MM-DD) AND `next_review < today` (strictly less than — NOT <= and NOT ==). Entries where `next_review == today` are NOT included.
-3. Apply edge-case skips (see **Edge cases** below).
+3. Apply edge-case skips (see **Edge cases** below). Then apply the backlog warning.
 4. If 0 entries remain: print `No overdue grammar points — you're up to date.` and stop.
-5. Sort remaining entries by `next_review` ascending (oldest next_review first = most overdue first).
-6. Print `count grammar points are overdue. How many do you want to practice? (most overdue first, or 'all')` and wait for user reply.
-7. Parse user reply X — evaluated in this exact order:
-   - X is `"all"` → use all count entries (no extra message).
-   - X is a positive integer > count → use all count entries, print `Only count overdue points found — using all.`
-   - X is a positive integer == count → use all count entries (no extra message).
-   - X is a positive integer < count → use the first X entries (already sorted oldest first).
-   - X is invalid (non-integer, negative, zero) → ask once more with identical prompt. If still invalid: print `Invalid selection — session cancelled.` and stop.
-8. Print `Starting session with X grammar points.` and proceed to session.
+5. Sort remaining entries by `next_review` ascending (most overdue first), ties by key. Then form sibling groups: a group takes the position of its most overdue member, and all its overdue members follow it contiguously.
+6. Print `X overdue entries ≈ Y exercises. How many exercises? (suggested: <DAILY_CAP>)` (X = entry count, Y = sum of weights) and wait for the user reply.
+7. Parse user reply R — evaluated in this exact order:
+   - R is `"all"` → use every group (no extra message).
+   - R is a positive integer ≥ Y → use every group; if R > Y print `Only Y overdue exercises found — using all.`
+   - R is a positive integer < Y → walk the groups in order with a running total of weights. Add a whole group while `running total + group weight ≤ R`; stop at the first group that would exceed R (never split a group, never skip ahead to a smaller later group). **Exception:** if the very first group alone exceeds R, take that group only and print `The first grammar point alone needs W exercises — taking it so the session is not empty.`
+   - R is invalid (non-integer, negative, zero) → ask once more with the identical prompt. If still invalid: print `Invalid selection — session cancelled.` and stop.
+8. Print `Starting session with X exercises (Y grammar points).` and proceed to session.
 
 ### Multi-lesson file loading
 
@@ -72,8 +79,10 @@ Once `selected_entries` is resolved:
      routine performs the whole-file read, frontmatter parse, container-file
      guard (skip with warning if `## Sub-topics` is present), `grammar_header`
      resolution (file H1, with mismatch warning but no skip), and
-     `body_text` assembly. See that routine for the full behavior — no
-     behavioral change from before this refactor, this is a pure move.
+     `body_text` assembly. The file is read once; each entry pointing at it
+     then gets its body via that file's **Scope dispatch** (whole file for
+     whole-topic entries, `use-cases.py section … --anchor` for scoped
+     entries, with the unresolved-anchor fallback defined there).
 
    **2b. Lesson-file flow:**
    - Call `.cowork/skills/practice-grammar/_practice-grammar-common.md`'s **Loading a lesson file slice** routine on this `lesson_file` path (the shared `awk '/^# Summary$/{exit}' "$LESSON_FILE"` extraction).
@@ -82,7 +91,7 @@ Once `selected_entries` is resolved:
 3. Build merged vocab pool — see **Vocabulary base** below for how extracted-file topics contribute. For lesson-file entries the pool is unchanged: union of all `# ごい` + `# ひょうげん` tagged lines from all loaded lesson files (parsed per the common file's Vocab pool base rules). Deduplicate by Japanese form (full kanji+reading string). When the same form appears in multiple lesson files, keep the first occurrence (session-list order).
 4. If all lesson/extracted files fail to load: print `Error: no lesson files could be loaded — session cancelled.` and report all warnings. Stop.
 
-**N (the count shown to the user) is derived solely from `grammar-state.json`** — it equals the number of entries passing the date filter. Lesson/extracted-file load failures and warned-and-skipped entries do NOT reduce N.
+**The counts shown to the user are derived solely from `grammar-state.json`** (plus `use-cases.py list` for weights) — the entry count equals the number of entries passing the date filter. Lesson/extracted-file load failures and warned-and-skipped entries do NOT reduce it.
 
 ### Edge cases
 
@@ -97,8 +106,9 @@ The following cause an entry to be skipped **with a warning line**:
 - Lesson-file flow only: `grammar_header` matches more than one heading in the lesson file (ambiguous).
 - Extracted-file flow only: the file contains `## Sub-topics` (container file) — never drilled.
 
-The following causes a warning line but does **not** skip the entry (extracted-file flow only):
+The following cause a warning line but do **not** skip the entry (extracted-file flow only):
 - The entry's stored `grammar_header` differs from the file's H1 — the H1 is authoritative; continue using it.
+- A scoped entry's `anchor.text` does not resolve (`use-cases.py section` exit 2) — warn, use the whole topic for this session, still 1 exercise, score recorded against the scoped entry (see `_practice-grammar-common.md` → **Scope dispatch** → Unresolved anchor, including the re-split offer).
 
 ---
 
@@ -109,26 +119,22 @@ parsing, Vocab-pool base parsing, and Grammar point ID construction for the
 base case. This section covers what only this trigger ever needs, layered on
 top of the common file's rules.
 
-### Use case extraction — extracted-file variant
+### Use cases and exercise count — extracted-file entries
 
-**Extracted-file flow (`## Structure` / `## Use Cases` at H2 level)**: apply
-the same three-way logic as the common file's lesson-file H3 use-case
-extraction, but keyed on **semantic content, not markdown heading level or
-bullet/heading style**:
+There is no separate semantic sub-group rule. Use cases come only from
+`.cowork/scripts/use-cases.py` (Structure 2 numbered `## N. …` sections),
+and the body and exercise count of every entry follow the common file's
+**Scope dispatch**, **Use case extraction** and **Exercise generation**
+rules:
 
-1. **Multiple distinct structural sub-groups** — if `## Structure` (or `## Use Cases`) contains two or more genuinely distinct structural sub-groups (e.g. different verb-group conjugation patterns, different grammatical contexts, different registers of the same pattern), each sub-group is its own use case — regardless of whether the file expresses them as H3 subheadings, bold labels, bullets, or plain prose, and regardless of heading depth. Do not key this rule on any specific markdown construct (H3, numbered list, etc.) — those are incidental formatting choices that vary file to file. Label each use case with its sub-group's own heading/label text.
-2. **Single unified pattern** — if `## Structure`/`## Use Cases` describes one pattern with no distinct sub-groups, the whole point is one use case (label: the grammar header / H1 itself). **This is the common case in current data** — verified against all 8 non-container files extracted so far (all from UN4GL14); only `o-go-v-masukudasai-respectful-request-form.md` has genuinely distinct sub-groups (Group 1/2 verbs vs. Group 3 vs. Exceptions — currently marked with H3 headings, but the rule above keys on the semantic grouping, not the H3 markup itself).
+- Scoped entry → 1 exercise from its anchored section.
+- Legacy hand-split entry → 1 exercise focused on its `grammar_header`.
+- Whole-topic entry → 1 exercise per use case; split after the session when
+  there are 2 or more (`practice-grammar-srs.md` → **Split algorithm**).
 
-Same labels-stay-internal rule as the common file's use-case extraction — the
-use case label must never appear in the exercise prompt.
-
-**Unconfirmed against a second lesson**: this extracted-file rule set is
-derived from a single-lesson sample (all 8 extracted files come from
-UN4GL14). Re-validate against a second lesson's extracted files, which may
-use different formatting conventions, once one is available.
-
-Minimum: every grammar point yields at least one use case; there is no
-maximum, same as the common file's rule.
+Structure 1 word-type sub-groups (`### Verb`, `### Noun`, H3 variants,
+bullets) are one use case. The use case label never appears in the
+exercise prompt.
 
 ### Vocabulary base (`Vocabulary/*.md` — extracted-file topics only)
 
@@ -168,15 +174,16 @@ behavior.
 ### confused_with — Type 2 sourcing and minimal-pair contrast
 
 - **On-demand distractor sourcing.** For an extracted-file topic, Type 2 distractors may be drawn from its `confused_with`-linked patterns **even when those patterns are not part of the current session**. Load `grammar-index/grammar/<slug>.md` on demand, read-only, solely to retrieve its pattern name (H1, or frontmatter `pattern` if the H1 is unavailable). This relaxes, for extracted-file topics only, the base Type 2 constraint that confusable forms must come from within the lesson itself.
-- **Test-line seeding.** The pre-authored `— test: <question>` line under `## Often confused with` seeds Type 2 / Type 6 prompts — build the discrimination the exercise tests from that contrast question. Wrong-answer feedback quotes or derives from the test line.
+- **Test-line seeding.** The pre-authored `— test: <question>` line under `## Often confused with` seeds Type 2 / Type 6 prompts — build the discrimination the exercise tests from that contrast question. Wrong-answer feedback quotes or derives from the test line. **Scoped entries:** use a test line only if it is about the anchored use case — i.e. the test line or its counterpart pattern names the use case's label, its key form, or a sentence pattern that appears in the anchored section. Otherwise ignore that test line for this entry (it belongs to a sibling).
 - **Broken reference fallback.** If a `confused_with` slug does not resolve to an existing file under `grammar-index/grammar/` (confirmed live example: `o-go-v-masushimasu.md` lists `o-go-v-masukudasai`, but the real file is `o-go-v-masukudasai-respectful-request-form.md`), silently skip that specific pairing and fall back to ordinary Type 2 distractor selection for the topic. Never print a warning for this — it is a data-quality issue in the extract-grammar pipeline's output, outside this skill's control, and must never block or interrupt a session.
-- **Minimal-pair contrast exercise.** When both halves of a `confused_with` pair are due in the same session **and land in the same generation batch** (batch-split prompt below — batches are formed by even-count split with no `confused_with`-awareness), generate one contrast exercise (built from the pair's test line) that **replaces** one exercise slot for each of the two topics. It does not add to the session — the total exercise count stays exactly as it would without the pair merge. The self-evaluation score from this one exercise counts toward SM-2 for **both** topics (both grammar_point_ids receive the same min_score/weak_points contribution from it).
+- **Minimal-pair contrast exercise.** When both halves of a `confused_with` pair are due in the same session **and land in the same generation batch** (batch-split prompt below — batches are formed at sibling-group boundaries with no `confused_with`-awareness), generate one contrast exercise (built from the pair's test line) that **replaces** one exercise of each of the two entries. Do this at most **once per `confused_with` file pair** per session (if several scoped siblings of the pair are due, pick one entry on each side — the ones whose anchored use case the test line is about, else the first in session order). The session total T decreases by 1 per merge. The self-evaluation score from this one exercise is the score of **both** entries (same score and weak_points for both keys).
   - **Phase-1 batching constraint (known limitation).** If both halves of a pair land in the **same** batch, apply the minimal-pair replacement above. If they land in **different** batches, do **not** attempt a cross-batch merge — treat each topic independently with ordinary Type 2 distractors (using the on-demand lookup above, which works regardless of batching). This gap is fully resolved by Task C's `topic_slug`-based batching (Phase 2, deferred) and is out of scope for Phase 1.
   - **`Exercise N / T` total.** `T` must be computed **after** pair-merging is applied, at session start — the progress indicator (see the common file's Interaction flow section) must reflect the merged (post-replacement) count, not the pre-merge count.
 
 ### register — situation matching and transformation flavor
 
 - Exercise situations for an extracted-file topic must match its `register` frontmatter value **and** the prose in its own `## Register` section — never default to a generic "polite" or "formal" flavor without reading that section.
+- `register` is file-level and applies as is to every entry of the file, scoped or whole-topic.
 - **`register: polite`** — situations should be business/service/customer scenarios. One of the topic's existing use-case exercises may take a **plain ↔ keigo transformation** form (student converts a given plain-register sentence to the keigo pattern, or vice versa) as an **alternative form** — this does not add an exercise, it replaces the form of one that would exist anyway; session length is unchanged.
 - **`register: tiered`** (confirmed live examples due day one: `teineigo-polite-expressions.md`, `uchi-soto-in-group-out-group.md`) — do **not** apply the polite-transformation flavor above. Instead, build situations that exercise the register-**selection** logic itself: e.g. the ウチ・ソト (in-group/out-group) boundary decision, or tier-escalation across a formality scale (ます／です → ございます／でございます). Read the pattern's own `## Register` section prose for the specific selection rule to drill — which parties, which contexts trigger which tier — rather than inferring a generic transformation.
 
@@ -250,24 +257,22 @@ completes, or when the user types "stop". The summary covers only the
 grammar points that were actually drilled. Do not print a summary after each
 individual batch.
 
-After the last exercise, show a compact summary. Summarize at the
-**grammar point level** — SM-2 tracks per grammar point, not per exercise.
-If a grammar point had multiple exercises (multiple use cases), show the
-individual scores and the worst-case outcome determines the "Solid" vs
-"Needs practice" classification.
+After the last exercise, show a compact summary. SM-2 tracks **per entry**
+(one entry per use case), so rows are per entry, grouped under their grammar
+point.
 
 ```
 Session complete — <header> (N exercises across M grammar points)
 
 Solid:
-  ✓ Vないで ください               score 4
-  ✓ Subject + で + V              score 4
-  ✓ Counter 回                     score 3
+  ✓ Vないで ください                               score 4
+  を particle
+    ✓ を particle — Object marker                 score 4
+    ✓ を particle — Departure point               score 3
 
 Needs practice:
-  ✗ 名詞 + 中（ちゅう・じゅう）     scores 4 / 2 / 1 — じゅう whole-area reading failed
-  ✗ Vplain + N (noun modifier)     score 2 — N が/の particle choice
-  ✗ Counter 本                      score 1 — sound changes (いっぽん, さんぼん)
+  ✗ 名詞 + 中（ちゅう・じゅう）  scores 4 / 2 / 1 — split into 3 entries — じゅう whole-area reading failed
+  ✗ Counter 本 — Counting long objects            score 1 — sound changes (いっぽん, さんぼん)
 
 Next review dates written to grammar-state.json. Calendar file: japanese-grammar-review-<timestamp>.ics written to vault root.
 ```
@@ -276,9 +281,11 @@ Next review dates written to grammar-state.json. Calendar file: japanese-grammar
 session-summary footer text for the exact wording it plugs in here.
 
 Rules:
-- If any exercise for a grammar point scored 1–2, the grammar point goes to "Needs practice."
-- For points with multiple exercises, show all scores (e.g. `scores 4 / 2 / 1`) and name the use case that failed.
-- For points with a single exercise, show `score N` as before.
+- **Scoped row:** `<grammar_header> — <use_case_label>  score N`. When 2 or more scoped rows of the same `parent_id` are in the same section (Solid or Needs practice), print the `grammar_header` once as a group line and indent the rows under it.
+- **Legacy hand-split row:** `<grammar_header>  score N` (no label).
+- **Whole-topic row:** `<grammar_header>  scores a / b / c`, one score per use case in file order; if it was split this session, append `— split into K entries`. A single-use-case whole-topic row shows `score N`.
+- A row goes to "Needs practice" if any of its scores is 1–2; for a whole-topic row also name the use case that failed.
+- `N` in the footer = exercises actually shown (after minimal-pair merges); `M` = grammar points as defined in **Scope resolution** → Common definitions.
 
 ---
 
@@ -290,8 +297,8 @@ completion for that batch — before the `Study mode / Finish` prompt is shown
 other point mid-session, this also runs immediately with scores collected so
 far.) Read `.cowork/skills/practice-grammar/practice-grammar-srs.md` and follow its
 instructions. Pass to it:
-- `session_scores`: dict keyed by grammar_point_id → `{min_score, weak_points, grammar_header, lesson_file}`
-- `session_grammar_ids`: ordered list of grammar_point_ids practiced this session
+- `session_scores`: dict keyed by entry key → `{score, weak_points, grammar_header, lesson_file}`, plus `use_case_scores` for whole-topic entries with 2 or more use cases, and identity fields for new entries (full shape in `practice-grammar-srs.md` → **Context required**)
+- `session_grammar_ids`: ordered list of entry keys practiced this session
 - `today`: ISO date (YYYY-MM-DD)
 - `scope`: one of `"lesson"`, `"TODAY"`, `"OVERDUE"` — set by whichever trigger skill calls this directive (`lesson-grammar-practice.md` always passes `"lesson"`; `scheduled-grammar-practice.md` passes `"TODAY"` or `"OVERDUE"` depending on which flow resolved the session)
 
@@ -321,11 +328,11 @@ received self-evaluation scores from the main batch exercises.
 
 1. **Resolve scope and `selected_entries`** — see **Scope resolution** above.
 2. **Load source files** — see **Multi-lesson file loading** above (extracted-file flow in full; lesson-file flow delegates its awk-slice step to the common file's routine).
-3. **Batch-split prompt.** After assembling `selected_entries`:
-   - Ask: "X topics selected. How many batches would you like to split these into?" Wait for a positive integer `num_batches`.
+3. **Batch-split prompt.** After assembling `selected_entries` (already ordered with sibling groups contiguous — see **Scope resolution**):
+   - Ask: "X exercises (Y grammar points) selected. How many batches would you like to split these into?" (X = sum of weights, Y = grammar points). Wait for a positive integer `num_batches`.
    - If `num_batches` == 1 or the user says "none" / "no split": set `num_batches = 1` (no batch headers, no between-batch prompts).
-   - If `num_batches` > total topics: inform the user "Only X topics available — running as a single batch." and set `num_batches = 1`.
-   - If `num_batches` > 1: divide `selected_entries` evenly into `num_batches` ordered batches. First batch = entries 1 through ⌈total/num_batches⌉; last batch may be smaller. Do not reorder entries.
+   - If `num_batches` > number of sibling groups: inform the user "Only G grammar-point groups available — running as a single batch." and set `num_batches = 1`.
+   - If `num_batches` > 1: split only at sibling-group boundaries, never inside a group. Target per batch = ⌈X / num_batches⌉ exercises. Fill batch 1 with whole groups in order while its weight stays ≤ target (a batch always takes at least one group), then batch 2, and so on; the last batch takes all remaining groups. Do not reorder entries.
    - If the user gives an invalid answer (non-integer, negative, zero): ask once more with the same prompt. If still invalid: set `num_batches = 1`.
 4. Load `.cowork/skills/practice-grammar/_practice-grammar-common.md` (for exercise generation, parsing, interaction flow, and grading) and run this file's own **Batch-loop mechanics** (above) with the resolved `num_batches` — this covers loading `weak_points`, exercise generation (via the common file's **Exercise generation** plus this file's **Metadata-driven exercise generation** for extracted-file topics), presentation via the common file's **Interaction flow**, and grading via the common file's **Grading**.
 5. On completion, use this skill's own **Session header and footer** (below) plugged into this file's own **Session summary** / batch-prompt formats.
@@ -344,12 +351,12 @@ summary format in place of a single-lesson variant:
 
 **Session header — Today:**
 ```
-Session: today's topics — N exercises across M grammar points (K lessons). Reply with all answers in one message.
+Session: today's topics — M grammar points, N exercises (K lessons). Reply with all answers in one message.
 ```
 
 **Session header — Overdue:**
 ```
-Session: overdue topics — N exercises across M grammar points (K lessons). Reply with all answers in one message.
+Session: overdue topics — M grammar points, N exercises (K lessons). Reply with all answers in one message.
 ```
 
 **Session summary footer — Today:**
@@ -363,7 +370,10 @@ Session complete — overdue topics (N exercises across M grammar points)
 ```
 
 `K lessons` = count of distinct lesson files successfully loaded. `M` =
-count of grammar points for which at least one exercise will be generated.
+count of grammar points (distinct `parent_id`; the key itself for
+whole-topic entries; one per `lesson_file` for legacy hand-split groups) for
+which at least one exercise will be generated. `N` = total exercises after
+minimal-pair merges.
 
 ---
 

@@ -1,28 +1,34 @@
 ---
 name: practice-grammar-srs
 description: >
-  Sub-skill for practice-grammar. Handles SM-2 state persistence and .ics calendar
-  file generation. Loaded once at session end (or on "stop" early exit).
+  Sub-skill for practice-grammar. Handles SM-2 state persistence (per-use-case
+  entries, lazy split of whole-topic entries with retire/inherit) and .ics
+  calendar file generation. Loaded once at session end (or on "stop" early exit).
   Study Mode exercises are excluded — only self-evaluation scores from main batch exercises.
 ---
 
 # Practice Grammar — Persistence and Calendar Sync
 
+Entry kinds, key scheme, identity fields, `legacy_split`, `also_lessons` and
+`key_aliases` are defined in `_practice-grammar-common.md` → **Grammar point
+ID**. This file uses those terms without redefining them.
+
 ## Context required (passed by lesson-grammar-practice.md or scheduled-grammar-practice.md via _practice-grammar-common.md)
 
-- `session_scores`: dict keyed by grammar_point_id →
-    `{min_score, weak_points[], grammar_header, lesson_file, interval_days}`
-- `session_grammar_ids`: ordered list of grammar_point_ids practiced this session
+- `session_scores`: dict keyed by **entry key** →
+    `{score, weak_points[], grammar_header, lesson_file}` plus, when present:
+    - `use_case_id`, `use_case_label`, `anchor`, `parent_id` — identity fields for an entry that does not exist yet (new child)
+    - `use_case_scores`: `{<use_case_id>: {score, weak_points[], use_case_label, anchor}}` — only for a whole-topic entry with 2 or more use cases (triggers the **Split algorithm**)
+    - `exercise_scores`: list of per-exercise scores — only when an entry got more than 1 exercise and is not split
+- `session_grammar_ids`: ordered list of entry keys practiced this session
 - `today`: ISO date (YYYY-MM-DD)
-- `scope`: "lesson" | "TODAY" | "OVERDUE"
-  - "lesson" → write next_review directly (today + interval_days), skip load-control.py
-  - "TODAY" or "OVERDUE" → two-step write: SM-2 fields first, then load-control.py for next_review
+- `scope`: "lesson" | "TODAY" | "OVERDUE" — every scope uses the same two-step write (Step A, then `load-control.py` in Step B). The lesson scope no longer writes `next_review` directly (Q2), so caps apply to it too.
 
 ---
 
 ## Persistence
 
-**Batch sessions:** accumulate all self-scores and weak_points across batches in memory during the session. Write grammar-state.json once — after the last batch completes, or immediately when the user types "stop". Only grammar points with collected self-scores are written; topics in batches never started are not written. Study Mode exercises are excluded from grammar-state.json — only self-evaluation scores from the main session exercises are written.
+**Batch sessions:** accumulate all self-scores and weak_points across batches in memory during the session. Write grammar-state.json once — after the last batch completes, or immediately when the user types "stop". Only entries with collected self-scores are written; entries in batches never started are not written. Study Mode exercises are excluded from grammar-state.json — only self-evaluation scores from the main session exercises are written.
 
 ### Load control constants
 
@@ -30,26 +36,26 @@ Constants are defined in `.cowork/progress/load-control-rules.json` (single sour
 
 | Constant | Default | Meaning |
 |---|---|---|
-| DAILY_CAP | 10 | Max topics on any single day |
-| WEAK_CAP | 4 | Max topics with evaluation score 1 or 2 on any single day |
+| DAILY_CAP | 10 | Max entries on any single day (≈ exercises; whole-topic legacy entries weigh their use-case count) |
+| WEAK_CAP | 4 | Max entries with evaluation score 1 or 2 on any single day (same weighting) |
 | BLOCKED_WEEKDAY | 5 (Saturday) | No reviews placed on this weekday (Monday=0) |
-| SEARCH_WINDOW | 30 | Max days to search forward before fallback |
+| SEARCH_WINDOW | 30 | Legacy key, unused — the placement search runs forward with no limit and never exceeds a cap |
 | holidays_file | .cowork/progress/holidays.json | Path to holiday dates list |
 
 Additionally, dates listed in the holidays file are blocked identically to Saturdays.
 
-One write at the end of the session: update `.cowork/progress/grammar-state.json`.
+### SM-2 update (per entry)
 
-Read the file (create with `{"grammar_points": {}}` if missing). For each practiced grammar point:
+Read the file (create with `{"grammar_points": {}}` if missing). For each entry key in `session_scores`:
 
-- If no prior entry: create one with defaults — `interval_days: 1`, `ease: 2.5`, `streak: 0`, `total_reviews: 0`.
-- `lesson_file` and `grammar_header` are written **only** at this creation
-  step. When an entry already exists for the `grammar_point_id`, its stored
-  `lesson_file` and `grammar_header` are left untouched, regardless of what
-  value `session_scores` supplies for that point this session — this is the
-  only path this feature's new entries actually go through (the
-  lesson-scope direct-write path).
-- Apply the algorithm based on the score the user gave:
+- **Score used:**
+  - Entry got exactly 1 exercise → that exercise's score.
+  - Entry got more than 1 exercise and is **not** split (`exercise_scores` present; in practice almost never) → the **minimum** of `exercise_scores`.
+  - Merged minimal-pair exercise (one exercise covering two entries) → the single score applies to **both** entries.
+  - Whole-topic entry with `use_case_scores` → do not score the parent; follow the **Split algorithm** below.
+- If no prior entry: create one with defaults — `interval_days: 1`, `ease: 2.5`, `streak: 0`, `total_reviews: 0`, plus the identity fields from `session_scores`.
+- Identity fields (`lesson_file`, `grammar_header`, `use_case_id`, `use_case_label`, `anchor`, `parent_id`) are written **only** when the entry is created. For an existing entry they are left untouched, regardless of what `session_scores` supplies.
+- Apply the algorithm based on the score:
 
 | Score | interval_days update                         | ease update        | streak          |
 |-------|----------------------------------------------|--------------------|-----------------|
@@ -58,43 +64,63 @@ Read the file (create with `{"grammar_points": {}}` if missing). For each practi
 | 3     | `max(1, round(interval * ease))`             | unchanged          | +1              |
 | 4     | `max(1, round(interval * ease * 1.3))`       | `ease + 0.15`      | +1              |
 
-- **Multi-exercise grammar points** — if a grammar point had more than one exercise in the session (multiple use cases), use the **minimum** self-score across all its exercises as the SM-2 input score. Rationale: if the user aced two of three use cases but failed one, they have not mastered the grammar point and should review it sooner. The `weak_points` are the union of all exercises' weak points for that grammar point.
-- If it's the first review (streak was 0 before), force `interval_days = 4` regardless of score (score ≥ 2 only; a score-1 first review still resets to 1 per the table).
-- Compute `next_review = today + interval_days` (ISO date, YYYY-MM-DD).
-- Set `last_reviewed = today`, `last_score`, `total_reviews += 1`.
+- **First-review rule:** if the entry's `streak` was 0 before this review **and** the entry is not a split child, force `interval_days = 4` (score ≥ 2 only; a score-1 first review still resets to 1 per the table). Split children never get this rule — they inherit the parent's history.
+- Set `last_reviewed = today`, `last_score = score`, `score = score`, `total_reviews += 1`.
 - Merge weak_points: union with existing `weak_points`, deduped, keep most recent 5.
+- Never compute `next_review` here — `load-control.py` places it (Step B).
 
-### Load control (TODAY / OVERDUE scope only)
+### Split algorithm (Q13) — whole-topic entry with 2 or more use cases
 
-For TODAY/OVERDUE scope sessions only — after computing SM-2 fields for all session topics, use a two-step write. The skill writes SM-2 fields first, then load-control.py places review dates.
+Applies when a whole-topic entry (no `use_case_id`, no `legacy_split`) was drilled with one exercise per use case and `use-cases.py list` returned 2 or more use cases. A whole-topic entry with a single use case is **never** split — it is scored as a normal entry and stays as it is.
 
-**Step A — Write SM-2 fields directly to grammar-state.json:**
+1. **Collect** one score (and its weak_points) per use case — `use_case_scores`.
+2. **Build each child** (one per use case, key `<parent_key>::<use_case_id>`):
+   - Copy from the parent: `ease`, `interval_days`, `streak`, `total_reviews`, `weak_points`, `lesson_file`, `grammar_header`.
+   - Set `parent_id = <parent_key>`, `use_case_id`, `use_case_label`, `anchor` (from the `list` output).
+   - Apply the child's own score with the SM-2 table above (no first-review rule), then set `last_reviewed`, `last_score`, `score`, `total_reviews += 1`, and merge the child's weak_points into the copied list (dedupe, keep most recent 5).
+3. **Write** the children together with the session's other entries in the single Step B `load-control.py` call. Children are **not** written in Step A — they are new keys, so `load-control.py` creates them from the payload (all fields below are copied for new entries). The **first** child element carries `"retires": ["<parent_key>"]`. `load-control.py` then deletes the parent only if at least one child is present after the merge; otherwise it refuses with exit 1 and writes nothing (report the error and stop — no `.ics`).
+4. **Calendar:** pass the **child** keys (never the retired parent key) to `ics-export.py --mode session`.
 
-Read `grammar-state.json` (create with `{"grammar_points": {}}` if missing). For each practiced grammar point, update its entry with the computed SM-2 fields: `interval_days`, `ease`, `streak`, `total_reviews`, `weak_points`, `last_reviewed`, `last_score`, `score`. Write identity fields `lesson_file` and `grammar_header` **only when creating a new entry** for that `grammar_point_id`. When an entry already exists, leave its stored `lesson_file` and `grammar_header` untouched and update only the computed SM-2 fields listed above, regardless of what value `session_scores` supplies for that point this session. Do NOT compute or write `next_review` — that is handled by Step B. Write the file (pretty-printed, 2-space indent).
+The same mechanism (children + `"retires"`) is used for the re-split offer after an unresolved anchor (`_practice-grammar-common.md` → **Scope dispatch**) and for split-on-re-run in `lesson-grammar-practice.md`.
 
-**Step B — Pipe minimal JSON to load-control.py for date placement:**
+### Step A — Write SM-2 fields of existing entries
 
-Build a minimal JSON array with only the fields load-control.py needs — one element per grammar point in the session:
+Read `grammar-state.json` (create with `{"grammar_points": {}}` if missing). For each **existing** entry practiced this session (not split parents, not new keys), update only the computed SM-2 fields: `interval_days`, `ease`, `streak`, `total_reviews`, `weak_points`, `last_reviewed`, `last_score`, `score`. Never change identity fields here. Do NOT compute or write `next_review`. Write the file (pretty-printed, 2-space indent). If no existing entry was practiced, skip Step A.
+
+### Step B — Pipe the session's entries to load-control.py
+
+Build one JSON array element per entry to place:
+
+- **Existing entry** (updated in Step A) — minimal element:
 
 ```json
-[
-  {
-    "key": "<grammar_point_id>",
-    "lesson_file": "<lesson_file>",
-    "grammar_header": "<grammar_header>",
-    "interval_days": "<computed_interval>",
-    "score": "<min_score>"
-  }
-]
+{"key": "<entry_key>", "lesson_file": "<lesson_file>", "grammar_header": "<grammar_header>", "interval_days": <computed_interval>, "score": <score>}
 ```
 
-Always include `lesson_file` and `grammar_header` in the Step B payload —
-harmless to send for every entry. They are only ever *applied* by
-`load-control.py`'s `merge_and_write()` when the entry is being created for
-the first time (`is_new` branch); for an already-existing entry, the script
-ignores these two fields entirely and keeps the stored values (see
-`merge_and_write()`'s identity-field handling in
-`.cowork/scripts/load-control.py`).
+- **New entry** (split child, first drill of a new point, or new child from a Q6 confirmation) — full element; `load-control.py` copies every field below because the key is new:
+
+```json
+{
+  "key": "UN4GL7::wo::object-marker",
+  "lesson_file": "grammar-index/grammar/wo.md",
+  "grammar_header": "を particle",
+  "use_case_id": "object-marker",
+  "use_case_label": "Object marker",
+  "anchor": {"type": "h2-numbered", "text": "Object marker"},
+  "parent_id": "UN4GL7::wo",
+  "last_reviewed": "<today>",
+  "interval_days": 12,
+  "ease": 2.5,
+  "streak": 3,
+  "total_reviews": 4,
+  "last_score": 3,
+  "score": 3,
+  "weak_points": [],
+  "retires": ["UN4GL7::wo"]
+}
+```
+
+  Omit `use_case_id`/`use_case_label`/`anchor`/`parent_id` for a new single-use-case point. `"retires"` appears only on the first child of a split.
 
 Run:
 
@@ -105,32 +131,7 @@ echo '<json_array>' | python3 .cowork/scripts/load-control.py \
   --today <today_ISO>
 ```
 
-The script reads the updated state (SM-2 fields from Step A), computes `next_review` via `place_topics()`, and writes `next_review` (plus identity fields, but only for newly created entries — see `merge_and_write()`'s `is_new` branch) via `merge_and_write()`. Step A must complete (file written and closed) before Step B runs, since load-control.py reads the state file.
-
-The script prints a placement summary to stdout. Use the summary in the session output.
-
-For lesson-triggered sessions (not TODAY/OVERDUE): write grammar-state.json directly as before, including `next_review = today + interval_days` — load control does not apply.
-
-Example entry shape:
-
-```json
-{
-  "grammar_points": {
-    "UN5GL14::vnaide-kudasai": {
-      "lesson_file": "JPLessons/Udemy/N5/Grammar/UN5GL14.md",
-      "grammar_header": "Vないで ください",
-      "last_reviewed": "2026-04-21",
-      "next_review": "2026-04-24",
-      "interval_days": 3,
-      "ease": 2.5,
-      "streak": 1,
-      "total_reviews": 1,
-      "last_score": 3,
-      "weak_points": []
-    }
-  }
-}
-```
+The script places every element on a date (weighted DAILY_CAP / WEAK_CAP, Saturdays and holidays skipped, unbounded forward search), writes `next_review`, creates new entries, backfills absent identity fields on existing entries, and applies `"retires"`. Step A must complete (file written and closed) before Step B runs. The script prints one placement line per key plus `retired <key> → <n> children` per retired parent — use them in the session output. Exit 1 means nothing was written: print the stderr message and stop (do not write the `.ics`).
 
 Keep JSON pretty-printed with 2-space indent so diffs are readable.
 
@@ -140,22 +141,19 @@ No transcript file is written — the state JSON is the only output of a session
 
 ## Calendar sync
 
-**Batch sessions:** write the .ics file once, immediately after grammar-state.json is written — whether the session completed normally or the user typed "stop". Only grammar points with collected self-scores are included.
+**Batch sessions:** write the .ics file once, immediately after grammar-state.json is written — whether the session completed normally or the user typed "stop". Only entries with collected self-scores are included.
 
-After every session, write a new timestamped file `japanese-grammar-review-<YYYYMMDDTHHMMSS>.ics` at the vault root. Each session file is self-contained — only the grammar points practiced this session are included. The user imports the new file after each session; old files are left untouched and do not need to be deleted. This is the only file Claude writes outside `.cowork/progress/`.
+After every session, write a new timestamped file `japanese-grammar-review-<YYYYMMDDTHHMMSS>.ics` at the vault root. Each session file is self-contained — only the entries practiced this session are included. The user imports the new file after each session; old files are left untouched and do not need to be deleted. This is the only file Claude writes outside `.cowork/progress/`.
 
-**Only include grammar points practiced in the current session** — not everything in the JSON.
+**Only include entries practiced in the current session** — not everything in the JSON. After a split, include the **child** keys, never the retired parent key (the script silently skips missing keys, so a parent key would produce an empty calendar).
 
-Rules:
-- The set of session grammar point IDs is known at persistence time (the same set just written to JSON).
-- Read their new `next_review` dates from the freshly updated JSON.
-- Group grammar headers by date — one VEVENT per date, with headers in DESCRIPTION.
-- Use `DTSTART;VALUE=DATE:YYYYMMDD` (all-day events, no time zone).
-- SUMMARY: `Japanese Grammar Review — N point(s)`.
-- DESCRIPTION: newline-separated list of `grammar_header` values due that day.
+Rules (implemented by `ics-export.py`):
+- One VEVENT per date (all-day, `DTSTART;VALUE=DATE:YYYYMMDD`, no time zone).
+- SUMMARY: `Japanese Grammar Review — N exercise(s)` where N = sum of entry weights (`load-control.py` `entry_weight`), rendered `1 exercise` / `N exercises`.
+- DESCRIPTION: one line per entry — `<grammar_header> — <use_case_label>`, or `grammar_header` alone when there is no label.
 - PRODID: `-//Japanese Grammar Review//EN`
 
-Run the following shell command (substitute `SESSION_IDS_JSON_ARRAY` with the actual JSON array of grammar point IDs from this session). Use `datetime.now().strftime("%Y%m%dT%H%M%S")` for `SESSION_TS` to avoid same-day filename collisions:
+Run the following shell command (substitute `SESSION_IDS_JSON_ARRAY` with the JSON array of entry keys written this session, child keys after a split). Use `datetime.now().strftime("%Y%m%dT%H%M%S")` for `SESSION_TS` to avoid same-day filename collisions:
 
 ```bash
 echo '<SESSION_IDS_JSON_ARRAY>' | python3 .cowork/scripts/ics-export.py \

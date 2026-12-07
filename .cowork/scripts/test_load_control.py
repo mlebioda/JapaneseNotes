@@ -156,7 +156,8 @@ class TestPriorityOrdering(unittest.TestCase):
 
 
 class TestFallback(unittest.TestCase):
-    """All days in 30-day window are full — picks earliest least-loaded non-Saturday."""
+    """All days in 30-day window are full except one with 9 — the hard-cap
+    forward search lands on the first day under cap (no over-cap fallback)."""
 
     def test_fallback_to_least_loaded(self):
         today = date(2026, 6, 18)
@@ -977,6 +978,335 @@ class TestIdentityFieldsNotOverwritten(unittest.TestCase):
             self.assertEqual(entry["grammar_header"], "Old Header")
         finally:
             tmp_path.unlink(missing_ok=True)
+
+
+# ---------------------------------------------------------------------------
+# Per-use-case SRS entries (Plans/practice-grammar-per-use-case-srs-plan.md)
+# ---------------------------------------------------------------------------
+
+THREE_UC = "# P\n\n## 1. Alpha\na\n\n## 2. Beta\nb\n\n## 3. Gamma\nc\n"
+
+
+def make_vault(files: dict) -> Path:
+    """Temp vault with .cowork/progress/ and the given relative files."""
+    root = Path(tempfile.mkdtemp())
+    (root / ".cowork" / "progress").mkdir(parents=True)
+    for rel, text in files.items():
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+    return root
+
+
+def run_merge(topics, gp, today=date(2026, 6, 18), config=None):
+    """place_topics + merge_and_write into a temp file; returns (written, lines)."""
+    state_data = {"grammar_points": gp}
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+        tmp = Path(f.name)
+    try:
+        results = lc.place_topics(topics, gp, today, config)
+        lines = lc.merge_and_write(results, gp, tmp, state_data, config)
+        with open(tmp) as f:
+            return json.load(f), lines
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+class TestNewEntryWhitelist(unittest.TestCase):
+
+    def test_identity_fields_copied_on_new_entry(self):
+        topic = make_topic(
+            "P::alpha", use_case_id="alpha", use_case_label="Alpha",
+            anchor={"type": "h2-numbered", "text": "Alpha"}, parent_id="P",
+            legacy_split=True, also_lessons=["UN5GL1"], retires=[],
+        )
+        written, _ = run_merge([topic], {})
+        e = written["grammar_points"]["P::alpha"]
+        self.assertEqual(e["use_case_id"], "alpha")
+        self.assertEqual(e["use_case_label"], "Alpha")
+        self.assertEqual(e["anchor"]["text"], "Alpha")
+        self.assertEqual(e["parent_id"], "P")
+        self.assertTrue(e["legacy_split"])
+        self.assertEqual(e["also_lessons"], ["UN5GL1"])
+        self.assertNotIn("retires", e)
+
+    def test_identity_backfill_only_when_absent(self):
+        gp = {
+            "K::a": {"lesson_file": "f.md", "grammar_header": "H", "next_review": "2026-06-18",
+                     "interval_days": 3, "ease": 2.5, "streak": 2, "use_case_label": "Stored"},
+        }
+        topic = make_topic("K::a", use_case_id="a", use_case_label="Other",
+                           anchor={"type": "lesson-h3", "text": "A"}, ease=9.9)
+        written, _ = run_merge([topic], gp)
+        e = written["grammar_points"]["K::a"]
+        self.assertEqual(e["use_case_id"], "a")                 # backfilled
+        self.assertEqual(e["anchor"]["type"], "lesson-h3")      # backfilled
+        self.assertEqual(e["use_case_label"], "Stored")         # not overwritten
+        self.assertEqual(e["ease"], 2.5)                        # SM-2 untouched
+
+
+class TestRetire(unittest.TestCase):
+
+    def parent_gp(self):
+        return {"P": {"lesson_file": "f.md", "grammar_header": "H", "next_review": "2026-06-18",
+                      "interval_days": 5, "ease": 2.5, "streak": 2}}
+
+    def test_retire_success(self):
+        gp = self.parent_gp()
+        topics = [
+            make_topic("P::a", use_case_id="a", parent_id="P", retires=["P"]),
+            make_topic("P::b", use_case_id="b", parent_id="P"),
+        ]
+        written, lines = run_merge(topics, gp)
+        self.assertNotIn("P", written["grammar_points"])
+        self.assertIn("P::a", written["grammar_points"])
+        self.assertIn("retired P → 2 children", lines)
+
+    def test_children_by_parent_id_only(self):
+        gp = self.parent_gp()
+        topics = [make_topic("X::a", parent_id="P", retires=["P"])]
+        written, lines = run_merge(topics, gp)
+        self.assertNotIn("P", written["grammar_points"])
+
+    def _assert_refused(self, topics, gp):
+        state_data = {"grammar_points": gp}
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+            json.dump(state_data, f)
+            tmp = Path(f.name)
+        before = tmp.read_text()
+        try:
+            results = lc.place_topics(topics, gp, date(2026, 6, 18))
+            with self.assertRaises(lc.RetireError):
+                lc.merge_and_write(results, gp, tmp, state_data)
+            self.assertEqual(tmp.read_text(), before)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    def test_refuse_retired_key_is_input_key(self):
+        gp = self.parent_gp()
+        self._assert_refused([make_topic("P", retires=["P"])], gp)
+
+    def test_refuse_retired_key_missing(self):
+        self._assert_refused([make_topic("Q::a", parent_id="Q", retires=["Q"])], {})
+
+    def test_refuse_no_children(self):
+        gp = self.parent_gp()
+        self._assert_refused([make_topic("other", retires=["P"])], gp)
+
+    def test_cli_refusal_exit_1_no_write(self):
+        root = make_vault({})
+        state = root / ".cowork" / "progress" / "grammar-state.json"
+        state.write_text(json.dumps({"grammar_points": self.parent_gp()}))
+        before = state.read_text()
+        r = subprocess.run(
+            [sys.executable, str(_script_dir / "load-control.py"), "--state", str(state),
+             "--rules", "/nonexistent", "--today", "2026-06-18"],
+            input=json.dumps([make_topic("other", retires=["P"])]),
+            capture_output=True, text=True,
+        )
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(state.read_text(), before)
+
+    def test_retiring_key_excluded_from_day_counts(self):
+        today = date(2026, 6, 18)
+        d = "2026-06-21"
+        gp = {f"f{i}": {"next_review": d, "last_score": 3} for i in range(9)}
+        gp["P"] = {"next_review": d, "last_score": 3, "lesson_file": "f.md"}
+        topics = [make_topic("P::a", parent_id="P", interval_days=3, retires=["P"])]
+        results = lc.place_topics(topics, gp, today)
+        self.assertEqual(results[0][1], date(2026, 6, 21))
+
+
+class TestTopLevelKeysPreserved(unittest.TestCase):
+
+    def test_key_aliases_preserved(self):
+        gp = {}
+        state_data = {"grammar_points": gp, "key_aliases": {"old": "new"}}
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+            tmp = Path(f.name)
+        try:
+            results = lc.place_topics([make_topic("t")], gp, date(2026, 6, 18))
+            lc.merge_and_write(results, gp, tmp, state_data)
+            written = json.loads(tmp.read_text())
+            self.assertEqual(written["key_aliases"], {"old": "new"})
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+class TestEntryWeight(unittest.TestCase):
+
+    def setUp(self):
+        self.root = make_vault({
+            "grammar-index/grammar/three.md": THREE_UC,
+            "grammar-index/grammar/one.md": "# P\n\n## Structure\nx\n",
+        })
+        lc._weight_cache.clear()
+
+    def test_weights(self):
+        r = self.root
+        self.assertEqual(lc.entry_weight("k", {"lesson_file": "grammar-index/grammar/three.md"}, {}, r), 3)
+        self.assertEqual(lc.entry_weight("k", {"lesson_file": "grammar-index/grammar/one.md"}, {}, r), 1)
+        self.assertEqual(lc.entry_weight("k", {"lesson_file": "grammar-index/grammar/three.md",
+                                               "use_case_id": "alpha"}, {}, r), 1)
+        self.assertEqual(lc.entry_weight("k", {"lesson_file": "grammar-index/grammar/three.md",
+                                               "legacy_split": True}, {}, r), 1)
+        self.assertEqual(lc.entry_weight("k", {"lesson_file": "JPLessons/x.md"}, {}, r), 1)
+        self.assertEqual(lc.entry_weight("k", {"lesson_file": "grammar-index/grammar/three.md"}, {}, None), 1)
+
+    def test_missing_file_weight_1(self):
+        self.assertEqual(
+            lc.entry_weight("k", {"lesson_file": "grammar-index/grammar/missing.md"}, {}, self.root), 1)
+
+    def test_legacy_entry_fills_three_slots(self):
+        cfg = lc.Config(vault_root=self.root)
+        gp = {"L": {"lesson_file": "grammar-index/grammar/three.md", "next_review": "2026-06-21",
+                    "last_score": 3}}
+        counts = lc.build_day_counts(gp, date(2026, 6, 18), cfg)
+        self.assertEqual(counts["2026-06-21"]["total"], 3)
+
+    def test_weighted_placement_respects_cap(self):
+        cfg = lc.Config(vault_root=self.root)
+        today = date(2026, 6, 18)
+        gp = {f"f{i}": {"next_review": "2026-06-21", "last_score": 3} for i in range(8)}
+        topics = [make_topic("L", interval_days=3,
+                             lesson_file="grammar-index/grammar/three.md")]
+        results = lc.place_topics(topics, gp, today, cfg)
+        # 8 + 3 > 10 -> next day
+        self.assertEqual(results[0][1], date(2026, 6, 22))
+
+    def test_weak_weighting(self):
+        cfg = lc.Config(vault_root=self.root)
+        today = date(2026, 6, 18)
+        gp = {f"w{i}": {"next_review": "2026-06-21", "last_score": 1} for i in range(2)}
+        topics = [make_topic("L", interval_days=3, score=1,
+                             lesson_file="grammar-index/grammar/three.md")]
+        results = lc.place_topics(topics, gp, today, cfg)
+        # weak 2 + 3 > 4 -> next day
+        self.assertEqual(results[0][1], date(2026, 6, 22))
+        counts = lc.build_day_counts(
+            {"L": {"lesson_file": "grammar-index/grammar/three.md",
+                   "next_review": "2026-06-22", "last_score": 2}}, today, cfg)
+        self.assertEqual(counts["2026-06-22"]["weak"], 3)
+
+    def test_heavier_than_cap_goes_on_empty_day(self):
+        cfg = lc.Config(daily_cap=2, vault_root=self.root)
+        today = date(2026, 6, 18)
+        gp = {"f": {"next_review": "2026-06-21", "last_score": 3}}
+        topics = [make_topic("L", interval_days=3,
+                             lesson_file="grammar-index/grammar/three.md")]
+        results = lc.place_topics(topics, gp, today, cfg)
+        self.assertEqual(results[0][1], date(2026, 6, 22))
+
+    def test_vault_root_derived_from_state(self):
+        state = self.root / ".cowork" / "progress" / "grammar-state.json"
+        self.assertEqual(lc.derive_vault_root(state), self.root.resolve())
+        self.assertIsNone(lc.derive_vault_root(Path("/tmp/x/state.json")))
+
+
+class TestHardCapNoFallback(unittest.TestCase):
+
+    def test_beyond_window_never_over_cap(self):
+        today = date(2026, 6, 18)
+        gp = {}
+        for offset in range(1, 60):
+            d = (today + timedelta(days=offset)).isoformat()
+            for i in range(lc.DAILY_CAP):
+                gp[f"fill-{d}-{i}"] = {"next_review": d, "last_score": 3}
+        results = lc.place_topics([make_topic("t1", interval_days=3)], gp, today)
+        placed = results[0][1]
+        self.assertGreaterEqual(placed, today + timedelta(days=60))
+        self.assertNotEqual(placed.weekday(), 5)
+
+
+def write_vault_state(root, gp):
+    state = root / ".cowork" / "progress" / "grammar-state.json"
+    state.write_text(json.dumps({"grammar_points": gp}, ensure_ascii=False, indent=2))
+    return state
+
+
+def run_respread(state, today, *extra, holidays=None):
+    rules = state.parent / "rules.json"
+    hol = state.parent / "holidays.json"
+    hol.write_text(json.dumps(holidays or []))
+    rules.write_text(json.dumps({"DAILY_CAP": 10, "WEAK_CAP": 4, "holidays_file": str(hol)}))
+    return subprocess.run(
+        [sys.executable, str(_script_dir / "load-control.py"), "--state", str(state),
+         "--rules", str(rules), "--today", today, "--respread-overdue", *extra],
+        capture_output=True, text=True,
+    )
+
+
+class TestRespreadOverdue(unittest.TestCase):
+
+    def setUp(self):
+        lc._weight_cache.clear()
+        self.root = make_vault({"grammar-index/grammar/three.md": THREE_UC})
+        self.gp = {}
+        for i in range(25):
+            self.gp[f"o{i:02d}"] = {
+                "next_review": (date(2026, 6, 1) + timedelta(days=i % 10)).isoformat(),
+                "interval_days": 7, "ease": 2.4, "streak": 3, "total_reviews": 4,
+                "score": 3, "last_score": 1 if i % 3 == 0 else 3, "weak_points": ["x"],
+            }
+        self.gp["legacy"] = {"lesson_file": "grammar-index/grammar/three.md",
+                             "next_review": "2026-05-01", "last_score": 4, "interval_days": 3}
+        self.gp["future"] = {"next_review": "2026-06-30", "last_score": 3}
+
+    def test_dry_run_writes_nothing(self):
+        state = write_vault_state(self.root, self.gp)
+        before = state.read_text()
+        r = run_respread(state, "2026-06-18", "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Last placement date:", r.stdout)
+        self.assertEqual(state.read_text(), before)
+
+    def test_only_next_review_changes(self):
+        state = write_vault_state(self.root, self.gp)
+        r = run_respread(state, "2026-06-18")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        after = json.loads(state.read_text())["grammar_points"]
+        for k, e in self.gp.items():
+            a = after[k]
+            self.assertEqual({f: v for f, v in a.items() if f != "next_review"},
+                             {f: v for f, v in e.items() if f != "next_review"})
+            if k != "future":
+                self.assertGreater(a["next_review"], "2026-06-18")
+        self.assertEqual(after["future"]["next_review"], "2026-06-30")
+
+    def test_caps_saturdays_holidays(self):
+        holidays = ["2026-06-19", "2026-06-22"]
+        cfg = lc.Config(vault_root=self.root, holidays={date.fromisoformat(h) for h in holidays})
+        moves, per_day = lc.respread_overdue(self.gp, date(2026, 6, 18), cfg)
+        self.assertEqual(len(moves), 26)
+        final = dict(self.gp)
+        final = {k: dict(v) for k, v in self.gp.items()}
+        for k, _, new in moves:
+            final[k]["next_review"] = new.isoformat()
+        counts = lc.build_day_counts(final, date(2026, 6, 18), cfg)
+        for d_str, c in counts.items():
+            self.assertLessEqual(c["total"], 10, d_str)
+            self.assertLessEqual(c["weak"], 4, d_str)
+            d = date.fromisoformat(d_str)
+            self.assertNotEqual(d.weekday(), 5)
+            self.assertNotIn(d_str, holidays)
+        # legacy whole-topic (most overdue) placed first and weighs 3
+        self.assertEqual(moves[0][0], "legacy")
+        self.assertEqual(per_day[moves[0][2].isoformat()]["exercises"] >= 3, True)
+
+    def test_most_overdue_first_ties_by_key(self):
+        cfg = lc.Config(vault_root=self.root)
+        moves, _ = lc.respread_overdue(self.gp, date(2026, 6, 18), cfg)
+        order = [k for k, _, _ in moves]
+        olds = [o for _, o, _ in moves]
+        self.assertEqual(olds, sorted(olds))
+        self.assertEqual(order[1:3], ["o00", "o10"])
+
+    def test_dry_run_flag_requires_respread(self):
+        state = write_vault_state(self.root, {})
+        r = subprocess.run(
+            [sys.executable, str(_script_dir / "load-control.py"), "--state", str(state),
+             "--dry-run"], input="[]", capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
 
 
 if __name__ == "__main__":

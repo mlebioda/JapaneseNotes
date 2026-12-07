@@ -28,7 +28,7 @@ User says any of:
 | `.cowork/progress/grammar-state.json` | SRS state file. Read for collision detection; written by holiday-cascade.py during redistribution. |
 | `.cowork/progress/load-control-rules.json` | Load control constants and holidays_file path. Passed via `--rules` to every load-control.py invocation. |
 | `.cowork/scripts/load-control.py` | Normal day-to-day SRS scheduling engine. Not used for holiday redistribution (see `holiday-cascade.py` below). |
-| `.cowork/scripts/holiday-cascade.py` | Holiday redistribution engine. Single-pass FIFO sweep that moves colliding reviews off holiday dates -- no caps, no score sorting. Invoked once per add-holiday operation. |
+| `.cowork/scripts/holiday-cascade.py` | Holiday redistribution engine. Single-pass FIFO sweep that moves colliding reviews off holiday dates -- cap-aware (weighted DAILY_CAP / WEAK_CAP, unbounded forward), no score sorting. Invoked once per add-holiday operation. |
 
 ---
 
@@ -74,12 +74,14 @@ User provides one or more dates. Accept ISO format (`2026-07-04`) or natural lan
 ```
 N topic(s) have reviews scheduled on new holiday dates:
 
-  <grammar_header> -- next_review: 2026-07-04
+  <grammar_header> — <use_case_label> -- next_review: 2026-07-04
   <grammar_header> -- next_review: 2026-12-25
   ...
 
 Move these to the next available date? (yes/no)
 ```
+
+Each line shows `<grammar_header> — <use_case_label>` when the entry has a `use_case_label` (per-use-case entry), otherwise `<grammar_header>` alone.
 
 If no collisions: print `No existing reviews fall on the new holiday dates.` and skip to step 8.
 
@@ -92,13 +94,14 @@ If no collisions: print `No existing reviews fall on the new holiday dates.` and
         --rules .cowork/progress/load-control-rules.json \
         --new-dates <comma-separated ISO dates parsed in step 1>
       ```
-      This runs a single-pass FIFO sweep starting from the earliest of the newly added dates: it walks forward day by day, queueing displaced content and reassigning it to the next unblocked day (skipping Saturdays and any holiday, old or new), with no `DAILY_CAP`/`WEAK_CAP` and no per-date looping. Only `next_review` is ever changed on an existing entry. See the script's own docstring for the full algorithm.
+      This runs a single-pass FIFO sweep starting from the earliest of the newly added dates: it walks forward day by day, queueing displaced content and reassigning it to the next unblocked day (skipping Saturdays and any holiday, old or new), with no per-date looping. The sweep is cap-aware: a day takes only as much of the queued batch as fits under the weighted `DAILY_CAP`/`WEAK_CAP` (entry weight = exercises: 1 per scoped entry, use-case count per whole-topic entry); the rest moves on to the next unblocked day, with no window limit. A cascade therefore never creates an over-cap day, and it can move entries further than the old capless sweep did. Only `next_review` is ever changed on an existing entry. See the script's own docstring for the full algorithm.
 
    b. **Verification** -- after the invocation completes, read `grammar-state.json` one final time. Check every entry: if any topic has `next_review` matching any date in the full holidays list (not just the newly added dates), print:
    ```
    Warning: N topic(s) still scheduled on holiday dates after redistribution -- manual review may be needed:
-     <grammar_header> -- next_review: <date>
+     <grammar_header> — <use_case_label> -- next_review: <date>
    ```
+   (label part only when the entry has a `use_case_label`, same rule as step 6.)
    If no topics remain on holiday dates, print nothing (silent success).
 
    If the user answers no: print `Leaving reviews in place -- they will appear as overdue on those dates.` and skip verification.
@@ -140,8 +143,8 @@ Generate a single `.ics` file containing ALL future scheduled review events from
 3. **Group by date** -- group remaining entries by `next_review` date.
 
 4. **Generate review VEVENTs** -- one VEVENT per date:
-   - `SUMMARY: Japanese Grammar Review — N point(s)`
-   - `DESCRIPTION:` newline-separated list of `grammar_header` values for that date (joined with `\\n` in the ICS DESCRIPTION field).
+   - `SUMMARY: Japanese Grammar Review — N exercise(s)` (N = sum of entry weights; `1 exercise` / `N exercises`)
+   - `DESCRIPTION:` newline-separated list of `<grammar_header> — <use_case_label>` (or `grammar_header` alone when there is no label) for that date (joined with `\\n` in the ICS DESCRIPTION field).
    - `DTSTART;VALUE=DATE:YYYYMMDD` / `DTEND;VALUE=DATE:YYYYMMDD+1` (all-day events, no time zone).
    - `UID: <YYYYMMDD>-full-export-<8-char-uuid>@japanese-notes`
 

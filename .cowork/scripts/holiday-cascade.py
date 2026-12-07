@@ -5,21 +5,21 @@ displaced by newly-added holiday dates.
 
 This is a standalone replacement for the old "load-control.py-via---today-trick"
 redistribution mechanism used by manage-holidays.md. That mechanism reused
-load-control.py's cap-based place_topics()/find_placement_date() logic, which
-is designed for day-to-day SRS scheduling and silently violates DAILY_CAP/
-WEAK_CAP when its 30-day search window is already saturated: the fallback
-dumps the displaced topic onto the least-crowded day in the window even if
-that day is already at or over cap, with no warning. Unacceptable for holiday
-redistribution specifically.
+load-control.py's place_topics()/find_placement_date() logic, which at the
+time silently violated DAILY_CAP/WEAK_CAP when its 30-day search window was
+saturated (least-crowded-day fallback; since removed). The FIFO sweep keeps
+batch order, which per-entry placement does not.
 
-This script never touches load-control.py's cap-based placement logic. It
-only reuses three read-only helpers via importlib (load_holidays, load_rules,
-is_blocked) so the "what counts as a blocked day" definition stays a single
-source of truth. load-control.py itself is not modified and continues to be
-used, unchanged, for normal day-to-day SRS scheduling.
+This script reuses read-only helpers from load-control.py via importlib
+(load_holidays, load_rules, is_blocked, entry_weight, day_fits,
+derive_vault_root) so "what counts as a blocked day", "how much an entry
+weighs" and "does it fit under the cap" stay a single source of truth.
 
-Algorithm — single-pass FIFO sweep, no caps, no score sorting
----------------------------------------------------------------
+Algorithm — single-pass FIFO sweep, cap-aware (weighted), no score sorting
+---------------------------------------------------------------------------
+(Changed by Plans/practice-grammar-per-use-case-srs-plan.md, Q9: the sweep
+used to be capless by design; it now respects DAILY_CAP / WEAK_CAP.)
+
 1. sweep_start = min(--new-dates). This is the ONLY valid source for
    sweep_start. holidays.json has no "added when" metadata, so scanning it
    for the earliest date would incorrectly pull in unrelated holidays added
@@ -29,22 +29,29 @@ Algorithm — single-pass FIFO sweep, no caps, no score sorting
 2. "Blocked" = Saturday (weekday() == 5) OR present in the fully-merged
    holidays.json set (old holidays + all newly-added dates, since
    manage-holidays.md writes holidays.json before invoking this script).
-   There is no cap of any kind — a day already holding a lot of content is
-   never "blocked" by that fact alone.
 3. Walk forward one calendar day at a time from sweep_start, maintaining a
    single FIFO queue of "batches" (a batch = every grammar-point key
-   originally scheduled on one particular day, moved together as a unit,
-   never split). For each day D in order:
+   originally scheduled on one particular day). For each day D in order:
      a. If D has original content (from the pre-mutation snapshot) -> enqueue
         it as one batch at the BACK of the queue. Do this before step b for
         the same D.
-     b. If D is NOT blocked AND the queue is non-empty -> pop the batch at
-        the FRONT of the queue and set next_review = D for every key in it.
+     b. If D is NOT blocked AND the queue is non-empty -> take the batch at
+        the FRONT of the queue and assign to D, in batch order, every key
+        that still fits D under the weighted caps: total + weight <=
+        DAILY_CAP and, for weak entries (last_score 1 or 2), weak + weight
+        <= WEAK_CAP (load-control.py day_fits; an entry heavier than the cap
+        may take an otherwise empty day). Keys that do not fit stay at the
+        FRONT of the queue (same order) for the next unblocked day. A batch
+        is therefore split only when it alone exceeds a cap.
      c. If D is blocked -> no assignment happens on D this step, regardless
         of queue state.
-   Continue until the queue is empty (content is finite, so this terminates
-   naturally), bounded by a 365-day safety cap shared by both the day-walk
-   and the implicit queue-drain.
+   Each day receives at most one (possibly partial) batch, and every entry
+   on or after sweep_start passes through the sweep, so a cascade never
+   creates an over-cap day. There is no forward search window: the sweep
+   continues until the queue is empty, bounded only by the 365-day
+   data-anomaly safety cap shared by the day-walk and the queue-drain.
+   Entry weight = load-control.py entry_weight (1 for scoped/legacy-split
+   entries, use-case count for whole-topic entries).
 4. Because this is one single global sweep over the whole timeline (not
    independent per-source-day searches), multiple holiday ranges added in
    the same operation resolve correctly automatically.
@@ -53,7 +60,8 @@ Algorithm — single-pass FIFO sweep, no caps, no score sorting
    lesson_file, grammar_header, etc.) is left completely untouched —
    mirroring load-control.py's merge_and_write() guarantee.
 
-Worked example (verified by hand, matches the plan's own trace exactly):
+Worked example (verified by hand, matches the plan's own trace exactly;
+every batch is under cap, so caps change nothing here):
 holiday 14-27 Sept 2026 (sweep_start = Sept 14). Original content: Sept 14
 (5 items), Sept 16 (2), Sept 20 (4), Sept 28 (6), Sept 29 (some), Sept 30
 (some).
@@ -73,6 +81,8 @@ Interface:
   --new-dates DATES: required, comma-separated ISO dates added in THIS
     add-holiday operation. sweep_start = min(new_dates).
   --dry-run: print intended shifts without writing the state file.
+  --vault-root PATH: vault root for resolving lesson_file when weighting
+    entries (default: parent of the .cowork/ dir containing --state).
 
 No --holidays flag: the holidays file path is derived from --rules's
 holidays_file key via load_rules(), matching load-control.py's own pattern.
@@ -94,9 +104,9 @@ from collections import defaultdict, deque
 from datetime import date, timedelta
 from pathlib import Path
 
-# --- Import load_holidays / load_rules / is_blocked from load-control.py ---
+# --- Import read-only helpers from load-control.py ---
 # Same importlib.util pattern already used by test_load_control.py to import
-# a hyphenated-filename script. load-control.py itself is never modified.
+# a hyphenated-filename script.
 _script_dir = Path(__file__).parent
 _spec = importlib.util.spec_from_file_location(
     "load_control", _script_dir / "load-control.py"
@@ -162,9 +172,13 @@ def build_snapshot(grammar_points: dict, sweep_start: date) -> dict:
     return dict(snapshot)
 
 
-def run_sweep(snapshot: dict, sweep_start: date, config) -> tuple:
+def run_sweep(snapshot: dict, sweep_start: date, config, grammar_points=None) -> tuple:
     """
-    Run the single-pass FIFO sweep starting at sweep_start.
+    Run the single-pass, cap-aware FIFO sweep starting at sweep_start.
+
+    grammar_points (optional) supplies each key's entry for weighting
+    (entry_weight) and weak detection (last_score 1 or 2). Without it every
+    key weighs 1 and is not weak.
 
     Returns (assignments, originals):
       - assignments: {key: new_date} for every key that was ever popped off
@@ -203,11 +217,25 @@ def run_sweep(snapshot: dict, sweep_start: date, config) -> tuple:
         if d in snapshot:
             queue.append(list(snapshot[d]))
 
-        # (b) / (c) Dequeue the front batch only if today is not blocked.
+        # (b) / (c) Assign (the fitting part of) the front batch only if
+        # today is not blocked. Non-fitting keys stay at the front.
         if queue and not lc.is_blocked(d, config):
-            batch = queue.popleft()
+            batch = queue[0]
+            counts = {"total": 0, "weak": 0}
+            rest = []
             for key in batch:
-                assignments[key] = d
+                weight, is_weak = _weight_and_weak(key, grammar_points, config)
+                if lc.day_fits(counts, is_weak, weight, config):
+                    assignments[key] = d
+                    counts["total"] += weight
+                    if is_weak:
+                        counts["weak"] += weight
+                else:
+                    rest.append(key)
+            if rest:
+                queue[0] = rest
+            else:
+                queue.popleft()
 
         # Stop once the queue is empty and no more original content can
         # ever appear (we've reached/passed the last day with content).
@@ -220,13 +248,22 @@ def run_sweep(snapshot: dict, sweep_start: date, config) -> tuple:
     return assignments, originals
 
 
+def _weight_and_weak(key, grammar_points, config) -> tuple:
+    """(entry_weight, is_weak) for one key; (1, False) without state."""
+    if not grammar_points or key not in grammar_points:
+        return 1, False
+    entry = grammar_points[key]
+    weight = lc.entry_weight(key, entry, grammar_points, getattr(config, "vault_root", None))
+    return weight, entry.get("last_score") in (1, 2)
+
+
 def compute_shifts(grammar_points: dict, sweep_start: date, config) -> dict:
     """
     Convenience wrapper: build the snapshot, run the sweep, and return only
     the keys whose next_review actually changed ({key: new_date}).
     """
     snapshot = build_snapshot(grammar_points, sweep_start)
-    assignments, originals = run_sweep(snapshot, sweep_start, config)
+    assignments, originals = run_sweep(snapshot, sweep_start, config, grammar_points)
     return {k: v for k, v in assignments.items() if v != originals[k]}, originals
 
 
@@ -254,6 +291,11 @@ def main():
         action="store_true",
         help="Print intended shifts without writing the state file",
     )
+    parser.add_argument(
+        "--vault-root",
+        default=None,
+        help="Vault root for resolving lesson_file when weighting entries",
+    )
     args = parser.parse_args()
 
     new_dates = parse_new_dates(args.new_dates)
@@ -261,6 +303,9 @@ def main():
 
     config = lc.load_rules(args.rules)
     config.holidays = lc.load_holidays(config.holidays_file)
+    config.vault_root = (
+        Path(args.vault_root) if args.vault_root else lc.derive_vault_root(args.state)
+    )
 
     state_path = Path(args.state)
     if state_path.exists():

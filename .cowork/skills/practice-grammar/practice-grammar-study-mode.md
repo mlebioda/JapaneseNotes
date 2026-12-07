@@ -13,12 +13,12 @@ description: >
 
 ## Context required (passed by lesson-grammar-practice.md or scheduled-grammar-practice.md via _practice-grammar-common.md — lesson-grammar-practice.md may invoke Step 2 directly, skipping Step 1)
 
-- `batch_topics`: list of grammar headers + body_text for the completed batch
-- `user_answers`: user's raw answers for each topic, keyed by grammar_header
+- `batch_topics`: list of `{entry_key, parent_id, grammar_header, use_case_label, body_text}` for the entries of the completed batch (`body_text` of a scoped entry = its anchored section only)
+- `user_answers`: user's raw answers for each entry, keyed by **entry key** (siblings share a `grammar_header`, so the header is not a unique key)
 - `batch_number` / `num_batches`: current batch position
 - `is_last_batch`: boolean — controls whether Step 3 asks "Next batch / Finish" (non-last batch) or ends the session (last batch — already saved)
 - `vocab_pool`: the session vocab pool (needed for Study Mode exercise generation)
-- `weak_points`: per grammar_point_id weak_points, as loaded once at session start (in `scheduled-grammar-practice.md`'s Batch-loop mechanics section) and/or accumulated in memory during the session — never re-read from `grammar-state.json` after persistence
+- `weak_points`: per entry key weak_points, as loaded once at session start (in `scheduled-grammar-practice.md`'s Batch-loop mechanics section) and/or accumulated in memory during the session — never re-read from `grammar-state.json` after persistence
 
 ---
 
@@ -30,7 +30,15 @@ Study Mode is entered only when the user selects "Study mode" from the between-b
 
 ### Step 1 — Topic selection
 
-Present the list of grammar points from the just-completed batch (numbered). Ask:
+**Study topics.** First merge `batch_topics` into study topics: all entries
+of the batch that share a non-null `parent_id` (or, for `legacy_split`
+entries, the same `lesson_file`) become **one** study topic, titled with
+their shared `grammar_header` and covering each member's use case. Every
+other entry is its own study topic. A study topic keeps the list of its
+member entry keys so 2a can retrieve every member's answer from
+`user_answers`.
+
+Present the list of study topics from the just-completed batch (numbered). Ask:
 
 ```
 Which topics from this batch do you want to review?
@@ -55,6 +63,12 @@ Process each topic in sequence. For each topic:
 
 #### 2a. Explanation
 
+**Scope of the explanation.**
+
+- Study topic with **one scoped entry**: explain only that entry's anchored use case (its `body_text`). At most one line may mention the sibling use cases (e.g. `Other uses of を: departure point, transit spot — not covered here.`).
+- Study topic that **merges siblings**: explain each member's use case in its own sub-section (`### <use_case_label>`), in batch order.
+- Whole-topic or legacy hand-split entry: explain the grammar point as a whole, as before.
+
 Produce a detailed explanation of the grammar point using the following sources (in priority order):
 
 1. Body text from the lesson file for this grammar point (structure blocks, examples, use cases) — always the primary source.
@@ -62,6 +76,8 @@ Produce a detailed explanation of the grammar point using the following sources 
 3. Web search (WebSearch / WebFetch) — only if the lesson body is thin (no structure block or fewer than 2 examples), or if the user explicitly requests "search for examples" or "find more online". If web tools fail or are unavailable, proceed with sources 1 and 2 without blocking.
 
 **Crucially:** reference the user's actual answer from this batch when explaining. If the user answered correctly, call that out and note why it worked. If the user answered incorrectly or scored 1–2, quote their answer, show the correct form, and explain the specific error.
+
+**Answer retrieval:** look up `user_answers[<entry key>]` for every member entry of the study topic; quote each answer under its use case.
 
 **Answer retrieval fallback:** If the user's answer for this grammar point cannot be retrieved from the session (e.g. the batch was stopped before this point was reached), fall back to: "Your answer was not recorded — here is the general explanation." Do not block or error.
 

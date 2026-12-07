@@ -541,5 +541,66 @@ class TestDryRunDoesNotWrite(unittest.TestCase):
             self.assertEqual(before, after)
 
 
+class TestCapAwareCascade(unittest.TestCase):
+    """Q9: the cascade respects weighted DAILY_CAP / WEAK_CAP."""
+
+    def _final_counts(self, gp, shifted):
+        final = {k: dict(v) for k, v in gp.items()}
+        for k, d in shifted.items():
+            final[k]["next_review"] = d.isoformat()
+        out = {}
+        for e in final.values():
+            c = out.setdefault(e["next_review"], {"total": 0, "weak": 0})
+            c["total"] += 1
+            if e.get("last_score") in (1, 2):
+                c["weak"] += 1
+        return out
+
+    def test_never_creates_over_cap_day(self):
+        holiday = date(2026, 6, 23)  # Tuesday
+        config = lc.Config(holidays={holiday})
+        gp = {}
+        gp.update(make_batch("h", "2026-06-23", 8))
+        gp.update(make_batch("w", "2026-06-24", 7))
+        shifted, _ = hc.compute_shifts(gp, holiday, config)
+        for d_str, c in self._final_counts(gp, shifted).items():
+            self.assertLessEqual(c["total"], config.daily_cap, d_str)
+        self.assertNotIn("2026-06-23", self._final_counts(gp, shifted))
+
+    def test_oversized_batch_split_across_days(self):
+        holiday = date(2026, 6, 23)
+        config = lc.Config(holidays={holiday})
+        gp = make_batch("big", "2026-06-23", 13)
+        shifted, _ = hc.compute_shifts(gp, holiday, config)
+        landed = sorted(d.isoformat() for d in shifted.values())
+        self.assertEqual(landed.count("2026-06-24"), 10)
+        self.assertEqual(landed.count("2026-06-25"), 3)
+
+    def test_weak_cap_respected(self):
+        holiday = date(2026, 6, 23)
+        config = lc.Config(holidays={holiday})
+        gp = {f"weak-{i}": make_entry("2026-06-23", last_score=1) for i in range(6)}
+        gp["strong-0"] = make_entry("2026-06-23", last_score=4)
+        shifted, _ = hc.compute_shifts(gp, holiday, config)
+        counts = self._final_counts(gp, shifted)
+        for d_str, c in counts.items():
+            self.assertLessEqual(c["weak"], config.weak_cap, d_str)
+        # strong entry is not held back by the weak cap
+        self.assertEqual(shifted["strong-0"], date(2026, 6, 24))
+
+    def test_weighted_whole_topic_entry(self):
+        root = Path(tempfile.mkdtemp())
+        g = root / "grammar-index" / "grammar"
+        g.mkdir(parents=True)
+        (g / "three.md").write_text("# P\n\n## 1. A\n\n## 2. B\n\n## 3. C\n", encoding="utf-8")
+        holiday = date(2026, 6, 23)
+        config = lc.Config(holidays={holiday}, vault_root=root)
+        gp = make_batch("s", "2026-06-23", 8)
+        gp["legacy"] = make_entry("2026-06-23", lesson_file="grammar-index/grammar/three.md")
+        shifted, _ = hc.compute_shifts(gp, holiday, config)
+        # 8 singles fill 8; legacy weighs 3 -> does not fit, moves to next day
+        self.assertEqual(shifted["legacy"], date(2026, 6, 25))
+
+
 if __name__ == "__main__":
     unittest.main()

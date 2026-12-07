@@ -6,17 +6,44 @@ Two modes:
   session — reads grammar point keys from stdin, exports those points' next_review dates
   full    — exports all future review dates + holiday events
 
+Per event: SUMMARY "Japanese Grammar Review — N exercise(s)" where N is the sum
+of entry weights (load-control.py entry_weight: 1 per scoped/legacy-split
+entry, use-case count for whole-topic entries); DESCRIPTION has one line per
+entry, "<grammar_header> — <use_case_label>" (or grammar_header alone).
+
 Usage:
   echo '["key-A","key-B"]' | python3 ics-export.py --mode session --state state.json --output out.ics
   python3 ics-export.py --mode full --state state.json --holidays holidays.json --output out.ics --today 2026-06-19
 """
 
 import argparse
+import importlib.util
 import json
 import sys
 import uuid
 from datetime import date, datetime, timedelta
 from pathlib import Path
+
+# entry_weight() comes from load-control.py (single source of truth for
+# exercise weights). Imported via importlib because of the hyphenated name.
+_script_dir = Path(__file__).parent
+_lc_spec = importlib.util.spec_from_file_location("load_control", _script_dir / "load-control.py")
+_lc = importlib.util.module_from_spec(_lc_spec)
+_lc_spec.loader.exec_module(_lc)
+
+
+def entry_label(key: str, entry: dict) -> str:
+    """DESCRIPTION line for one entry: '<grammar_header> — <use_case_label>'
+    or just grammar_header (falls back to the key) when there is no label."""
+    header = entry.get("grammar_header", key)
+    label = entry.get("use_case_label")
+    return f"{header} — {label}" if label else header
+
+
+def summary_text(n_exercises: int) -> str:
+    """SUMMARY text with singular/plural exercise count."""
+    noun = "exercise" if n_exercises == 1 else "exercises"
+    return f"Japanese Grammar Review — {n_exercises} {noun}"
 
 
 # ---------------------------------------------------------------------------
@@ -111,15 +138,14 @@ def build_vcalendar(events: list) -> list:
 # Data loaders
 # ---------------------------------------------------------------------------
 
-def load_session_points(state_path: str, keys: list) -> dict:
+def load_session_entries(state_path: str, keys: list, vault_root=None) -> dict:
     """Read grammar-state.json, filter to entries matching keys, group by next_review.
 
-    Args:
-        state_path: path to grammar-state.json
-        keys: list of grammar point keys to include
+    Missing keys are silently skipped (the skills must pass child keys after a
+    split — a retired parent key yields nothing).
 
     Returns:
-        Dict of {date_str: [grammar_header, ...]}
+        Dict of {date_str: [(description_line, weight), ...]}
     """
     with open(state_path, "r", encoding="utf-8") as f:
         data = json.load(f)
@@ -131,22 +157,26 @@ def load_session_points(state_path: str, keys: list) -> dict:
         if entry is None:
             continue
         review_date = entry.get("next_review")
-        header = entry.get("grammar_header", key)
         if review_date is None:
             continue
-        grouped.setdefault(review_date, []).append(header)
+        weight = _lc.entry_weight(key, entry, grammar_points, vault_root)
+        grouped.setdefault(review_date, []).append((entry_label(key, entry), weight))
     return grouped
 
 
-def load_full_points(state_path: str, today: str) -> dict:
+def load_session_points(state_path: str, keys: list) -> dict:
+    """Compatibility wrapper: {date_str: [description_line, ...]}."""
+    return {
+        d: [line for line, _ in items]
+        for d, items in load_session_entries(state_path, keys).items()
+    }
+
+
+def load_full_entries(state_path: str, today: str, vault_root=None) -> dict:
     """Read grammar-state.json, filter to next_review >= today, group by date.
 
-    Args:
-        state_path: path to grammar-state.json
-        today: ISO date string (YYYY-MM-DD) for the cutoff
-
     Returns:
-        Dict of {date_str: [grammar_header, ...]}
+        Dict of {date_str: [(description_line, weight), ...]}
     """
     with open(state_path, "r", encoding="utf-8") as f:
         data = json.load(f)
@@ -159,9 +189,17 @@ def load_full_points(state_path: str, today: str) -> dict:
             continue
         if review_date < today:
             continue
-        header = entry.get("grammar_header", key)
-        grouped.setdefault(review_date, []).append(header)
+        weight = _lc.entry_weight(key, entry, grammar_points, vault_root)
+        grouped.setdefault(review_date, []).append((entry_label(key, entry), weight))
     return grouped
+
+
+def load_full_points(state_path: str, today: str) -> dict:
+    """Compatibility wrapper: {date_str: [description_line, ...]}."""
+    return {
+        d: [line for line, _ in items]
+        for d, items in load_full_entries(state_path, today).items()
+    }
 
 
 def load_holidays(holidays_path: str, today: str) -> list:
@@ -234,10 +272,16 @@ def main():
                         help="Path to holidays.json (full mode only)")
     parser.add_argument("--output", required=True,
                         help="Output .ics file path")
+    parser.add_argument("--vault-root", default=None,
+                        help="Vault root for resolving lesson_file when weighting entries "
+                             "(default: parent of the .cowork/ dir containing --state)")
     parser.add_argument("--today", default=None,
                         help="ISO date for today (YYYY-MM-DD), defaults to actual today. "
                              "Used in full mode only; ignored in session mode.")
     args = parser.parse_args()
+    args.vault_root = (
+        Path(args.vault_root) if args.vault_root else _lc.derive_vault_root(args.state)
+    )
 
     if args.mode == "session":
         _run_session(args)
@@ -269,7 +313,7 @@ def _run_session(args):
         sys.exit(1)
 
     try:
-        grouped = load_session_points(args.state, keys)
+        grouped = load_session_entries(args.state, keys, args.vault_root)
     except (json.JSONDecodeError, KeyError, TypeError) as e:
         print(f"Error: malformed state file: {e}", file=sys.stderr)
         sys.exit(1)
@@ -279,12 +323,11 @@ def _run_session(args):
 
     # Build events
     events = []
-    for review_date, headers in sorted(grouped.items()):
+    for review_date, items in sorted(grouped.items()):
         dtstart = _iso_to_yyyymmdd(review_date)
         dtend = _next_day(dtstart)
-        n = len(headers)
-        summary = f"Japanese Grammar Review — {n} point(s)"
-        description = "\\n".join(headers)
+        summary = summary_text(sum(w for _, w in items))
+        description = "\\n".join(line for line, _ in items)
         uid = f"{dtstart}-{session_ts}-{_uid_fragment()}@japanese-notes"
         events.append(build_vevent(dtstart, dtend, summary, description, uid))
 
@@ -306,18 +349,17 @@ def _run_full(args):
         print(f"Warning: state file not found: {args.state}", file=sys.stderr)
     else:
         try:
-            grouped = load_full_points(args.state, today_str)
+            grouped = load_full_entries(args.state, today_str, args.vault_root)
         except (json.JSONDecodeError, KeyError, TypeError) as e:
             print(f"Warning: malformed state file, treating as empty: {e}", file=sys.stderr)
 
     # Build review events
     events = []
-    for review_date, headers in sorted(grouped.items()):
+    for review_date, items in sorted(grouped.items()):
         dtstart = _iso_to_yyyymmdd(review_date)
         dtend = _next_day(dtstart)
-        n = len(headers)
-        summary = f"Japanese Grammar Review — {n} point(s)"
-        description = "\\n".join(headers)
+        summary = summary_text(sum(w for _, w in items))
+        description = "\\n".join(line for line, _ in items)
         uid = f"{dtstart}-full-export-{_uid_fragment()}@japanese-notes"
         events.append(build_vevent(dtstart, dtend, summary, description, uid))
 

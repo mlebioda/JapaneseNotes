@@ -116,7 +116,10 @@ set is written as `2`. Version-1 sets stay valid and are presented as stored.
 - `tests` = short label of what the question actually tests. Never empty.
 - `mapped_ids` = `—` (em dash) or one or more `grammar-state.json` keys
   separated by `, `. Fill only when the question genuinely tests that topic;
-  never force a mapping. One question may map to several keys.
+  never force a mapping. One question may map to several keys. Keys may be
+  topic keys (`UN4GL7::vdict-koto-ni-suru`) or scoped child keys
+  (`<parent>::<use_case_id>`, e.g. `UN4GL7::wo::object-marker`); prefer the
+  child key when the point has children.
 
 Optional: a `# Explanations` section (after the questions, before
 `# Answer key`) is **not** used — explanations are generated at grading time.
@@ -178,9 +181,12 @@ check after creating or importing a set and before saving it.
 5. The answer key has exactly one row per question, `Q` 1…N contiguous, and
    each row's `問題` matches the section the question is in.
 6. `answer` ∈ {1,2,3,4}; `category` ∈ the 4 legal values; `tests` non-empty.
-7. Every key in `mapped_ids` exists in `.cowork/progress/grammar-state.json`
-   at creation time (check programmatically — see below). Missing keys are
-   removed before saving.
+7. Every key in `mapped_ids` resolves in `.cowork/progress/grammar-state.json`
+   at creation time: it is an existing key (topic or child
+   `<parent>::<use_case_id>`), a `key_aliases` entry, or a retired parent
+   that still has children (`parent_id == key` or key prefix `key::`). Check
+   programmatically — see below. Unresolvable keys are removed before
+   saving.
 8. Vocabulary, kanji, and grammar are within N4 scope (N5 + N4). Any word
    above N4 that a passage needs follows Body layout 5: kanji + reading in
    half-width parentheses on first use, e.g. `受付(うけつけ)`, no English.
@@ -197,13 +203,18 @@ check after creating or importing a set and before saving it.
 ```bash
 python3 - "<set_file>" <<'PY'
 import json, re, sys
-state = json.load(open(".cowork/progress/grammar-state.json", encoding="utf-8"))["grammar_points"]
+data = json.load(open(".cowork/progress/grammar-state.json", encoding="utf-8"))
+state, aliases = data["grammar_points"], data.get("key_aliases", {})
+def resolves(k):
+    if k in state or aliases.get(k) in state:
+        return True
+    return any(c.startswith(k + "::") or e.get("parent_id") == k for c, e in state.items())
 text = open(sys.argv[1], encoding="utf-8").read().split("# Answer key", 1)[1]
 bad = []
 for row in text.splitlines():
     cells = [c.strip() for c in row.strip().strip("|").split("|")]
     if len(cells) == 6 and cells[0].isdigit() and cells[5] != "—":
-        bad += [k for k in (x.strip() for x in cells[5].split(",")) if k not in state]
+        bad += [k for k in (x.strip() for x in cells[5].split(",")) if not resolves(k)]
 print("missing mapped_ids:", bad or "none")
 PY
 ```

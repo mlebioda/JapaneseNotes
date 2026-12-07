@@ -860,5 +860,81 @@ class TestEmptyInputs(unittest.TestCase):
         self.assertEqual(content.count("BEGIN:VEVENT"), 0)
 
 
+# ---------------------------------------------------------------------------
+# Per-use-case entries: labels + weighted exercise counts
+# ---------------------------------------------------------------------------
+class TestUseCaseLabelsAndWeights(unittest.TestCase):
+
+    THREE_UC = "# P\n\n## 1. Alpha\na\n\n## 2. Beta\nb\n\n## 3. Gamma\nc\n"
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.root, ".cowork", "progress"))
+        gdir = os.path.join(self.root, "grammar-index", "grammar")
+        os.makedirs(gdir)
+        with open(os.path.join(gdir, "three.md"), "w", encoding="utf-8") as f:
+            f.write(self.THREE_UC)
+        self.state_path = os.path.join(self.root, ".cowork", "progress", "grammar-state.json")
+        self.output_path = os.path.join(self.root, "out.ics")
+        _write_json(self.state_path, _make_state({
+            "P::alpha": {"grammar_header": "Pattern P", "use_case_label": "Alpha",
+                         "use_case_id": "alpha", "next_review": "2026-06-20",
+                         "lesson_file": "grammar-index/grammar/three.md"},
+            "legacy": {"grammar_header": "Legacy whole topic", "next_review": "2026-06-20",
+                       "lesson_file": "grammar-index/grammar/three.md"},
+            "single": {"grammar_header": "Single", "next_review": "2026-06-25"},
+        }))
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def _run(self, *args, stdin=None):
+        return subprocess.run(
+            [sys.executable, str(_script_dir / "ics-export.py"), *args,
+             "--state", self.state_path, "--output", self.output_path],
+            input=stdin, capture_output=True, text=True,
+        )
+
+    def _content(self):
+        with open(self.output_path, "rb") as f:
+            # unfold RFC 5545 continuation lines
+            return f.read().decode("utf-8").replace("\r\n ", "")
+
+    def test_entry_label(self):
+        _require_module(self)
+        self.assertEqual(ics.entry_label("k", {"grammar_header": "H", "use_case_label": "L"}), "H — L")
+        self.assertEqual(ics.entry_label("k", {"grammar_header": "H"}), "H")
+        self.assertEqual(ics.entry_label("k", {}), "k")
+
+    def test_summary_singular_plural(self):
+        _require_module(self)
+        self.assertEqual(ics.summary_text(1), "Japanese Grammar Review — 1 exercise")
+        self.assertEqual(ics.summary_text(4), "Japanese Grammar Review — 4 exercises")
+
+    def test_session_labels_and_weighted_n(self):
+        r = self._run("--mode", "session", stdin=json.dumps(["P::alpha", "legacy", "single"]))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        c = self._content()
+        self.assertIn("Pattern P — Alpha", c)
+        self.assertIn("Legacy whole topic", c)
+        # 1 (scoped) + 3 (legacy whole-topic with 3 use cases) = 4
+        self.assertIn("SUMMARY:Japanese Grammar Review — 4 exercises", c)
+        self.assertIn("SUMMARY:Japanese Grammar Review — 1 exercise\r\n", c)
+
+    def test_full_labels_and_weighted_n(self):
+        r = self._run("--mode", "full", "--today", "2026-06-19",
+                      "--holidays", os.path.join(self.root, "none.json"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        c = self._content()
+        self.assertIn("Pattern P — Alpha", c)
+        self.assertIn("SUMMARY:Japanese Grammar Review — 4 exercises", c)
+
+    def test_retired_parent_key_yields_no_events(self):
+        r = self._run("--mode", "session", stdin=json.dumps(["P"]))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self._content().count("BEGIN:VEVENT"), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -115,8 +115,10 @@ Triggered by "create mock set" or by "Create new set" in Step 2.
    the key.
 6. **Mapping** — fill `mapped_ids` only when the question's tested point is
    the topic of that key (e.g. a question testing 〜ことにした maps to
-   `UN4GL7::vdict-koto-ni-suru`). Vocabulary/kanji/reading questions usually
-   get `—`. Then run the programmatic `mapped_ids` check from the format file
+   `UN4GL7::vdict-koto-ni-suru`). Prefer the **scoped child key**
+   (`<parent>::<use_case_id>`) whose `use_case_label` is the tested use case;
+   use the whole-topic key only when the point has no children.
+   Vocabulary/kanji/reading questions usually get `—`. Then run the programmatic `mapped_ids` check from the format file
    and remove any key it reports missing.
 7. Run all **Validation rules** from the format file (counts, 4 options,
    one-row-per-question key, answer spread 15–35% per position). Fix and
@@ -154,10 +156,17 @@ Triggered by "import mock set".
 
 1. Read the set file. Validate frontmatter `session` matches the chosen session.
 2. **Re-validate `mapped_ids`** against the current `grammar-state.json`
-   (read-only): for every key that no longer exists, drop it from the
-   in-memory key for this run and print one line per dropped key:
+   (read-only; read `grammar_points` and the top-level `key_aliases`, `{}` if
+   absent). Resolve every id of every question, in this order, and keep the
+   resolved keys in memory for this run only:
+   1. **Existing key** — the id is a key in `grammar_points` → resolved to itself.
+   2. **Alias** — the id is in `key_aliases` → resolved to `key_aliases[id]` (if that key exists).
+   3. **Retired parent** — entries whose `parent_id == id` or whose key starts with `id::` exist → resolved to those children, filtered by the **Q8 label rule**: normalise the question's `tests` label and each child's `use_case_label` (NFKC, casefold, collapse whitespace, strip a trailing ` (key: solved by Claude)`); keep only the children whose label equals the `tests` label or is contained in it (or contains it). If none match, keep all children.
+   Drop an id only if all three steps fail, and print one line per dropped id:
    `Note: Q<n> mapping <key> no longer exists in grammar-state.json — treated as not mapped.`
-   Never block the mock and never edit the set file for this.
+   For ids resolved by step 2 or 3, print `Note: Q<n> mapping <id> → <resolved key(s)>.`
+   Never block the mock and never edit the set file for this (e.g. sets
+   N4-S2-set01/02 keep working after `UN4GL7::vdict-koto-ni-suru` is split).
 3. Print the header:
    ```
    Mock: <set_id> — Session <X>, <N> questions, time limit <T> min. Reply with all answers in one message (e.g. 1-3 2-1 …).
@@ -232,7 +241,8 @@ Weak points:
   ✗ <tests label> (Q<n>)                     [not mapped: <tests label>]
 ```
 
-- **Mapped topic** = every distinct key in the (re-validated) `mapped_ids`.
+- **Mapped topic** = every distinct **resolved** key from the re-validated
+  `mapped_ids`. Print scoped keys as `<grammar_header> — <use_case_label>`.
   A mapped topic is a Strong point if all its questions are correct, otherwise
   a Weak point (listing its wrong question numbers). `<grammar_header>` comes
   from `grammar-state.json`.
@@ -278,8 +288,10 @@ regrade or rewrite state; fix the set file only if the key is wrong.
 
 Runs once, immediately after Step 4 (and any disputes).
 
-1. `eval_topics` = every distinct mapped key (re-validated) with at least one
-   question in this set.
+1. `eval_topics` = every distinct **resolved** key (Step 3.2) with at least
+   one question in this set. A question mapped to a retired parent counts
+   for exactly the children the Q8 label rule kept. jlpt-mock never splits
+   an entry: a whole-topic entry is scored as it is.
 2. If `eval_topics` is empty: print
    `No questions in this set map to grammar-state.json topics — no self-evaluation needed.`
    and go to Step 6 (results file only).
@@ -292,9 +304,14 @@ Runs once, immediately after Step 4 (and any disputes).
    ```
    Self-evaluation — confirm or override (1=fail, 2=hard, 3=good, 4=easy):
      1. <grammar_header> — Q<n>✓ Q<n>✗ → suggested 2
-     2. <grammar_header> — Q<n>✓ → suggested 3
+     <grammar_header of a parent>
+       2. <use_case_label> — Q<n>✓ → suggested 3
+       3. <use_case_label> — Q<n>✗ → suggested 1
    Reply "ok" to accept all, or give all scores in order (e.g. 2 3 1).
    ```
+   Group the list by parent: entries sharing a `parent_id` are printed
+   consecutively under one unnumbered `grammar_header` line; numbering runs
+   across the whole list (one number per entry).
 5. "ok" → accept suggestions. A list of exactly `len(eval_topics)` integers
    1–4 → use them. Anything else → re-ask once; if still invalid, use the
    suggested scores and print `Using suggested scores.`
@@ -310,8 +327,10 @@ Runs once, immediately after Step 4 (and any disputes).
 ### 6.0 Rules
 
 - Writes go only to existing `grammar-state.json` entries listed in
-  `eval_topics`. Never create a new entry. Never write `lesson_file` or
-  `grammar_header`. Step A never writes `next_review`.
+  `eval_topics` (resolved keys). Never create a new entry, never split an
+  entry, never send `"retires"`. Never write identity fields
+  (`lesson_file`, `grammar_header`, `use_case_id`, `use_case_label`,
+  `anchor`, `parent_id`). Step A never writes `next_review`.
 - If `eval_topics` is empty, skip 6.1–6.3 and only write the results file (6.4).
 - `<ts>` = local time at the start of Step 6 as `YYYYMMDDTHHMMSS`
   (`datetime.now().strftime("%Y%m%dT%H%M%S")`). The same `<ts>` is used for
@@ -393,7 +412,7 @@ PY
 The script prints one line per topic with `base` and the new interval — keep
 these lines for the results file.
 
-### 6.2 Step B — date placement (unchanged script)
+### 6.2 Step B — date placement
 
 ```bash
 python3 .cowork/scripts/load-control.py \
@@ -403,8 +422,8 @@ python3 .cowork/scripts/load-control.py \
 ```
 
 Run from the vault root (the rules file's `holidays_file` path is relative).
-`load-control.py` has no `--dry-run` flag — it always writes `next_review`
-into the state file. It prints one line per topic:
+In this (stdin) mode `load-control.py` always writes `next_review` into the
+state file (its `--dry-run` flag exists only for `--respread-overdue`). It prints one line per topic:
 `<key>: <YYYY-MM-DD> (no shift)` or `<key>: <date> (shifted from <date>[, Saturday|, holiday])`.
 
 ### 6.3 Calendar

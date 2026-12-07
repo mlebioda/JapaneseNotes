@@ -52,8 +52,27 @@ phrasing such as "today's topics" or "overdue" — that shape belongs to
    the lesson body exactly as today. A point's extracted linkage may silently fall back
    to plain lesson-file linking if the container guard rejects it — this is
    expected and requires no user-facing message.
+   **Use-case source.** For each point with `extracted_file_path` set, run
+   `python3 .cowork/scripts/use-cases.py list "<extracted_file_path>"` and
+   keep the returned `[{use_case_id, label, anchor}]` on the point. A result
+   with `use_case_id: null` means one use case. A point without an
+   extracted file has exactly one use case — the lesson body is never
+   split.
+   **Tracked-state lookup.** Load `.cowork/progress/grammar-state.json`
+   (`grammar_points` and `key_aliases`; treat as empty if missing). For each
+   point, compute its topic key `<lesson-code>::<slug>` (common file →
+   **Grammar point ID**); if the key is in `key_aliases`, use the alias
+   target instead. Classify the point by the first matching row:
+
+   | State | Condition |
+   |---|---|
+   | children | one or more entries whose key starts with `<topic key>::` or whose `parent_id` equals the topic key |
+   | legacy | one or more entries with `legacy_split: true` whose `lesson_file` equals the point's `extracted_file_path` |
+   | whole-topic | an entry exists under the topic key |
+   | new | none of the above |
 4. **Confirm topic list.** Print the full numbered list of grammar headers
-   discovered in step 3 (see this skill's own **Session header and footer**
+   discovered in step 3, with each point's use cases nested under it when
+   it has 2 or more (see this skill's own **Session header and footer**
    below for the exact format) — the whole list, no subset selection. Ask
    the user to confirm before proceeding. On cancel, end the session with no
    writes (no `grammar-state.json` changes, no `.ics` file).
@@ -81,23 +100,45 @@ phrasing such as "today's topics" or "overdue" — that shape belongs to
    `practice-grammar-study-mode.md`'s own `2c` text says would "proceed to
    Step 3"), control returns here instead — that file's own **Step 3**
    (batch/"Next batch/Finish" routing) is never entered for this trigger.
-   Once control returns: print the topic list again (same numbered format as
-   step 4). Ask for a self-eval score per topic (see this skill's own
-   **Session header and footer** below for the exact prompt format), 1–4
-   scale (1=fail, 2=hard, 3=good, 4=easy — same scale/meaning as the
-   exercise self-scoring in `_practice-grammar-common.md`), reply as bare
-   numbers in order (e.g. `3 4 2`), same batch-reply convention as that
-   exercise self-scoring. No weak_points are collected in this step — always
-   `[]` for this trigger's entries. Invalid or out-of-range reply →
+   Once control returns: print the topic list again (same nested format as
+   step 4). Ask for self-eval scores (see this skill's own **Session header
+   and footer** below for the exact prompt format), 1–4 scale (1=fail,
+   2=hard, 3=good, 4=easy — same scale/meaning as the exercise self-scoring
+   in `_practice-grammar-common.md`). No weak_points are collected in this
+   step — always `[]` for this trigger's entries. Accepted replies (Q1):
+   - **Default — one score per topic:** bare numbers in order, one per
+     topic (e.g. `3 4 2`). Each topic's score is copied to all of its
+     use-case entries.
+   - **Per-use-case on the topic line:** one line per topic, `<topic number>: <scores>`,
+     where `<scores>` is either one number (copied to all use cases) or
+     exactly K space-separated numbers for a topic with K use cases, in the
+     nested order (e.g. `2: 3 4 2`). Every topic must have a line.
+   - **Expanded:** reply `expand` → print every use case as its own
+     numbered line (`<topic>.<n> <grammar_header> — <label>`; topics with
+     one use case get one line) and ask for one score per line in order,
+     bare numbers.
+   Invalid or out-of-range reply (wrong count, a value outside 1–4) →
    re-prompt once → if still invalid, cancel without writing.
-7. **Persist.** Build `session_scores`: one entry per grammar point →
-   `{min_score: <step-6 score>, weak_points: [], grammar_header,
-   lesson_file}`, using the same `extracted_file_path` substitution rule
-   already documented in `scheduled-grammar-practice.md`'s **Persistence and
-   Calendar sync** section ("Per-point `lesson_file` source"). Call
-   `.cowork/skills/practice-grammar/practice-grammar-srs.md` directly with
-   `scope="lesson"`. Same SM-2 write, same direct `next_review` computation,
-   same `.ics` export via `ics-export.py`.
+7. **Persist.** Build `session_scores` per point according to its step-3
+   state (identity fields: `lesson_file` per the "Per-point `lesson_file`
+   source" rule in `scheduled-grammar-practice.md`'s **Persistence and
+   Calendar sync**; `grammar_header` = the lesson heading):
+
+   | Point state | Use cases | `session_scores` entries |
+   |---|---|---|
+   | new | 1 | one entry under the topic key: `{score, weak_points: [], grammar_header, lesson_file}` |
+   | new | K ≥ 2 | K new children, key `<topic key>::<use_case_id>`, each `{score: <its use-case score>, weak_points: [], grammar_header, lesson_file, use_case_id, use_case_label, anchor, parent_id: <topic key>}`. Children are created directly with the first-review rules (`practice-grammar-srs.md`); **no parent entry is created**. |
+   | whole-topic | 1 | the existing entry under the topic key, `{score, …}` |
+   | whole-topic | K ≥ 2 | the topic key with `use_case_scores` → split with retire/inherit (`practice-grammar-srs.md` → **Split algorithm**) |
+   | children | any | each existing child scored as a scoped entry with the score of its `use_case_id`; a use case with no child yet → apply the common file's Q6 warning (`New use case '<label>' found in <file> — create entry? (y/n)`), on `y` add a new child with that use case's score and first-review rules |
+   | legacy | any | each `legacy_split` entry of that file gets one score: the score of its `use_case_id` if it has one, otherwise the topic score (or, with per-use-case scores given, the lowest of them). No new entry is created. |
+
+   Call `.cowork/skills/practice-grammar/practice-grammar-srs.md` directly
+   with `scope="lesson"`. Persistence goes through `load-control.py` like the
+   scheduled scopes (Q2) — there is no direct `today + interval_days`
+   write, so DAILY_CAP / WEAK_CAP apply. Then run `ics-export.py --mode
+   session` with exactly the keys written (child keys after a split, never a
+   retired parent key).
 
 Don't skip any step. Start practicing immediately after the user triggers
 the skill.
@@ -109,25 +150,32 @@ the skill.
 **Topic-list-confirm format** (Workflow step 4 and, reprinted, step 6):
 
 ```
-<lesson-code> — N grammar points:
+<lesson-code> — N grammar points (E use-case entries):
   1. <grammar_header_1>
   2. <grammar_header_2>
+     a. <use_case_label_1>
+     b. <use_case_label_2>
   ...
 
 Study all topics? (yes / cancel)
 ```
 
+Use-case lines (`a.`, `b.`, …) appear only under points with 2 or more use
+cases. `E` = total number of entries the session will write (1 per
+single-use-case point, K per K-use-case point).
+
 **Self-eval-scores prompt format** (Workflow step 6, after the reprinted
 topic list above):
 
 ```
-Score each 1–4 (1=fail, 2=hard, 3=good, 4=easy). Reply with the N scores in order, e.g. `3 4 2`.
+Score each topic 1–4 (1=fail, 2=hard, 3=good, 4=easy). Reply with the N scores in order, e.g. `3 4 2` — the topic score is used for all its use cases.
+Per-use-case scores: one line per topic, e.g. `2: 3 4` — or reply `expand` to score each use case on its own line.
 ```
 
 **Session-complete footer** (Workflow step 7, after persistence):
 
 ```
-Session complete — <lesson-code> (N grammar points)
+Session complete — <lesson-code> (N grammar points, E entries written)
 ```
 
 This one-line footer fully replaces the old Solid/Needs-practice breakdown

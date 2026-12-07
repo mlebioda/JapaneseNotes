@@ -18,6 +18,8 @@ The user has confirmed:
 - No upper cap on exercises per grammar point — use all use cases found in the source.
 - SM-2 tracking stays **one score per grammar point**, not per use case. All exercises for a point in a session feed one shared self-score.
 
+> **Superseded (2026-12-07)** — both bullets above are replaced by `Plans/practice-grammar-per-use-case-srs-plan.md`: each use case is now its own SRS entry (one exercise per entry) and DAILY_CAP/WEAK_CAP act as a per-day exercise budget.
+
 ---
 
 ## Change 1: Stronger anti-trivial rules

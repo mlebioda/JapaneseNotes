@@ -55,10 +55,52 @@ frontmatter}` (or a skip signal, per the container-file guard below).
   differs from the entry's stored `grammar_header`, print a warning (e.g.
   `grammar_header mismatch for <file> — using file H1.`) but continue using
   the H1 — do **not** skip the entry.
-- `body_text` = the gloss blockquote (the `>` line under the H1) +
-  `## Structure` + `## Examples` + `## Use Cases` (if present) + `## Notes`
-  (if present) + `## Register` (if present) + `## Often confused with` (if
-  present). Exclude the YAML frontmatter block and `## See also`.
+- `body_text` depends on the entry's scope (see **Scope dispatch** below):
+  - **Whole-topic entry** — the gloss blockquote (the `>` line under the
+    H1) + `## Structure` + `## Examples` + `## Use Cases` (if present) +
+    every numbered `## N. …` section (if present) + `## Notes` (if present)
+    + `## Register` (if present) + `## Often confused with` (if present).
+    Exclude the YAML frontmatter block and `## See also`.
+  - **Scoped entry** — only the anchored section (see below).
+
+### Scope dispatch
+
+Every `grammar-state.json` entry is one of three kinds (definitions in
+**Grammar point ID** below). The loader picks the body by kind:
+
+| Entry kind | Test | Body used for exercise generation |
+|---|---|---|
+| Whole-topic | no `use_case_id` and no `legacy_split` | whole file, as in `body_text` above |
+| Scoped | `use_case_id` present (includes legacy hand-split entries that were mapped to an anchor) | output of `python3 .cowork/scripts/use-cases.py section "<lesson_file>" --anchor "<anchor.text>"` |
+| Legacy hand-split, unanchored | `legacy_split: true` and no `use_case_id` | whole file, but the single exercise is focused on the entry's `grammar_header` |
+
+**Background context for scoped entries (Q11).** For a scoped entry, also
+read `## Notes`, `## Register` and `## Often confused with` from the same
+file. Use them only as background (register choice, pitfalls, contrast
+ideas) — never build an exercise that tests a different use case from them.
+
+**Unresolved anchor.** If `use-cases.py section` exits with code 2 for a
+scoped entry:
+
+1. Print `Anchor "<anchor.text>" not found in <lesson_file> — using the whole topic for this session.`
+2. Use the whole-topic body for this session only. Still generate exactly 1
+   exercise, and still record the score against the scoped entry's own key.
+3. **Re-split offer.** If **every** scoped sibling of the same `parent_id`
+   that is in this session failed to resolve, after the session's
+   persistence step:
+   1. Run `python3 .cowork/scripts/use-cases.py list "<lesson_file>"`.
+   2. Print the new use-case list (one `use_case_id — label` line each) and
+      ask `Re-split <grammar_header> into these <K> entries? (y/n)`.
+   3. On `y`: build one new child per listed use case with key
+      `<parent_id>::<use_case_id>`. Each new child inherits `ease`,
+      `interval_days`, `streak`, `total_reviews`, `weak_points`,
+      `last_reviewed`, `last_score`, `score` and `next_review` from the
+      old child with the same `use_case_id`; if no old child has that id,
+      from the most mature old sibling (highest `interval_days`, then
+      highest `total_reviews`). Write them with one `load-control.py` call
+      whose first element carries `"retires": [<every old child key whose
+      key is not reused>]` (see `practice-grammar-srs.md` → **Split
+      algorithm** for the payload shape). On `n`: change nothing.
 
 ---
 
@@ -87,20 +129,46 @@ The body text (Structure blocks, examples) is what generates exercises.
 
 #### Use case extraction
 
-After building each triple, identify the use cases within the body text:
+Use cases are extracted **deterministically** by
+`.cowork/scripts/use-cases.py` — never by reading the body and judging
+sub-groups.
 
-1. **`### Use cases` section present** — each numbered item in that list is one use case. Extract the item number and its short description as the use case label (e.g. `"1. ongoing state"`, `"2. time period"`, `"3. whole area"`).
-2. **`### Structure` section with multiple top-level bullet variants** — if the section contains two or more top-level bullet points each beginning with a structural pattern (`V「...」`, `N + ...`, `いadj`, `なadj`, etc.) with distinct structures, each top-level variant is one use case. Label with the pattern text (e.g. `"V「dict」+ の"`, `"V「た」+ の"`).
-3. **Neither applies** — the grammar point is prose/examples only, no explicit structural variants. Treat the whole grammar point as one use case (label: the grammar header itself).
+- **Point with an extracted file** (`lesson_file`/`extracted_file_path`
+  under `grammar-index/grammar/`): run
+  `python3 .cowork/scripts/use-cases.py list "<file>"`. Each Structure 2
+  numbered section (`## N. <label>`) is one use case. If the output is a
+  single element with `use_case_id: null`, the point has exactly one use
+  case. Structure 1 word-type sub-groups (`### Verb`, `### Noun`, bullets)
+  are never split.
+- **Point without an extracted file** (lesson-file flow): exactly one use
+  case. Lesson bodies are never split (Q10).
 
-Minimum: every grammar point yields at least one use case; there is no
-maximum. The use case label is used only internally for exercise generation
-— it must **not** appear in the exercise prompt shown to the user (showing
-it would leak the tested structure).
+When to run it depends on the entry kind:
 
-(Extracted-file topics use a different use-case-extraction variant, keyed on
-semantic content rather than markdown heading level — see
-`scheduled-grammar-practice.md`'s own Use case extraction subsection.)
+- **Whole-topic entry** — run `list` at every review. The result drives the
+  exercise count (one exercise per use case) and, when it returns 2 or more
+  use cases, the lazy split in `practice-grammar-srs.md`.
+  - A legacy multi-use-case entry and a single-use-case entry whose file
+    has since gained numbered sections look identical in the state (no
+    use-case count is stored), so both follow the same rule: no prompt.
+    Print `<grammar_header>: K use cases — will be split into K entries after this session.`
+    before the exercises, drill one exercise per use case, then split with
+    retire/inherit (`practice-grammar-srs.md` → **Split algorithm**).
+- **Scoped entry** — never re-extract for splitting. Run `list` only to
+  compare the sibling set: for every returned `use_case_id` that is not the
+  `use_case_id` of an existing entry with the same `parent_id`, print the
+  **Q6 warning** `New use case '<label>' found in <file> — create entry? (y/n)`.
+  On `y`, create a fresh child `<parent_id>::<use_case_id>` with the
+  first-review rules (`interval_days: 1`, `ease: 2.5`, `streak: 0`,
+  `total_reviews: 0`, identity fields from the `list` output, `parent_id`
+  = the siblings' `parent_id`), and schedule it via `load-control.py` with
+  `interval_days: 1` (it is drilled at its next review, not in this session).
+  On `n`, do nothing. Ask at most once per new label per session.
+- **Legacy hand-split entry** — never extracted, never split.
+
+The use case label is used only internally for exercise generation — it
+must **not** appear in the exercise prompt shown to the user (showing it
+would leak the tested structure).
 
 #### Extracted-file linkage (fresh-discovery detection)
 
@@ -184,24 +252,83 @@ subsection.)
 
 ### Grammar point ID
 
-Build a stable ID: `<lesson-code>::<slug>` where slug is the grammar header
-romanized/simplified — lowercase, non-alphanumeric collapsed to `-`, trimmed.
-Keep the **original Japanese heading** in the state entry too
-(`grammar_header`), since the slug may not round-trip.
+Each use case of a grammar point is its own `grammar-state.json` entry with
+its own SM-2 state and `next_review` (per-use-case SRS — supersedes the older
+"one score per grammar point" rule).
 
-Example: header `Vないで ください` → slug `vnaide-kudasai` → id
-`UN5GL14::vnaide-kudasai`.
+**Key scheme.**
+
+- Topic key: `<lesson-code>::<slug>` where slug is the grammar header
+  romanized/simplified — lowercase, non-alphanumeric collapsed to `-`,
+  trimmed. Keep the **original Japanese heading** in the entry too
+  (`grammar_header`), since the slug may not round-trip. Example: header
+  `Vないで ください` → `UN5GL14::vnaide-kudasai`.
+- Child key (one per use case): `<parent_key>::<use_case_id>`, e.g.
+  `UN4GL7::wo::object-marker`.
+- A point with exactly one use case keeps one entry under the topic key,
+  with no `use_case_id`.
+
+**Definitions.**
+
+| Term | Definition |
+|---|---|
+| Whole-topic entry | Entry without `use_case_id` and without `legacy_split`. Drilled with one exercise per use case. If it has 2 or more use cases, it is split lazily after the drill. |
+| Scoped entry | Entry with `use_case_id`. Gets exactly 1 exercise, built only from the anchored part of the linked file. |
+| Legacy hand-split entry | Entry with `legacy_split: true` (set by the migration script). Never expanded or split. Gets 1 exercise focused on its `grammar_header`. If it was mapped to an anchor, it is a scoped entry too. |
+| `use_case_id` | `slug(label)`, where `label` = heading text with the `N. ` prefix stripped. Slug: NFKC, lowercase, every run of characters that are not `\w` (Unicode) becomes `-`, trimmed. On a collision inside one file, append `-2`, `-3`, … Because the number is stripped, renumbering sections does not change identity. |
+| `anchor` | `{type: "h2-numbered", text: "<heading text without N. prefix>"}`. The types `"lesson-h3"` and `"structure-bullet"` are reserved for legacy 1:1 mapping only. No new splitting is ever done from lesson bodies (Q10). |
+| `parent_id` | The retired parent's key. Siblings share it. |
+| Entry weight | 1 for scoped and legacy hand-split entries. For whole-topic entries, the use-case count of the linked file (minimum 1). Entries whose `lesson_file` is not in `grammar-index/grammar/` weigh 1. |
+| Anchor resolution | Match `## ` headings after stripping `^\d+\.\s*` and normalising whitespace (NFKC, collapse spaces). The section body runs to the next `## ` heading. |
+
+`use-cases.py` (`list`, `section --anchor`) implements `use_case_id`,
+`anchor` and anchor resolution; `load-control.py`'s `entry_weight`
+implements entry weight. Never compute these by hand.
+
+**Write-once identity fields.** `lesson_file`, `grammar_header`,
+`use_case_id`, `use_case_label`, `anchor` and `parent_id` are set when the
+entry is created and never overwritten afterwards (`load-control.py`
+copies them for new entries and backfills one only when it is absent).
+
+**Other schema fields.**
+
+- `legacy_split: true` — marks the pre-existing hand-split groups (same
+  lesson code, same `lesson_file`, e.g. `UN4GL5::tara-verb` /
+  `UN4GL5::tara-i-adj`). Set once by
+  `.cowork/scripts/migrate-grammar-state.py`, with `parent_id: null`.
+- `also_lessons: ["<lesson-code>", …]` — on a merged cross-lesson duplicate
+  survivor, the lesson codes of the keys that were merged into it. A lesson
+  listed here counts as covered by that entry.
+- Top-level `key_aliases: {"<old key>": "<survivor key>"}` (next to
+  `grammar_points`) — old keys removed by the duplicate merge. Any lookup by
+  key (jlpt-mock `mapped_ids`, a user naming an old key) resolves through it.
 
 ---
 
 ## Exercise generation
 
-For each grammar point, produce **one exercise per use case** (as extracted
-during parsing). Each exercise must target its specific use case — not a
-generic demonstration of the overall grammar point. The use case label must
-not appear in the prompt text. If the grammar point has recorded
-`weak_points`, prioritize the use case(s) that match the weak point in the
-exercises for that use case.
+Exercise count per entry (fixed — no other counts are allowed):
+
+| Entry kind | Exercises | Built from |
+|---|---|---|
+| Scoped entry | exactly 1 | the anchored section only |
+| Legacy hand-split entry (unanchored) | exactly 1 | the part of the body matching its `grammar_header` |
+| Whole-topic entry | 1 per use case (`use-cases.py list` count; 1 when the point has a single use case) | the whole body, one exercise per use case |
+
+Each exercise must target its specific use case — not a generic
+demonstration of the overall grammar point. The use case label must not
+appear in the prompt text.
+
+**Weak-point targeting.** For scoped and legacy hand-split entries, the
+weak-point bias below applies to that entry's own `weak_points` only. For
+whole-topic entries, prioritise the use case(s) that match a recorded weak
+point.
+
+**Sibling distractors (Q12).** For a scoped entry, the labels and bodies of
+its siblings (entries with the same `parent_id`, or for legacy hand-split
+entries the same `lesson_file`) may supply the wrong options of a Type 2
+exercise — e.g. the `を` departure-point use case as a distractor for the
+`を` object-marker entry. Sibling material is never the tested answer.
 
 Pick the exercise type that best tests the specific use case:
 
@@ -341,8 +468,9 @@ answers (numbered or in order). Then grade everything in one follow-up
 message and ask for self-scores in one batch.
 
 The session header must show both the exercise count and the grammar point
-count. The `Exercise N / T` progress indicator uses the exercise count
-(total use cases), not the grammar point count.
+count. The `Exercise N / T` progress indicator uses the exercise count (sum
+of the per-entry counts from **Exercise generation**), not the grammar point
+count.
 
 Generic layout for the batch prompt (each trigger skill supplies its own
 concrete session header text — see that skill's own Session header/example):
@@ -432,8 +560,11 @@ distinct issue — no lecture. A single mistake gets one sentence, e.g.
 each get their own short line rather than being joined into one — never a
 paragraph of explanation.
 
-Record for each exercise: grammar_id, score (1–4), weak_points (array of
-short strings — only if the user made a mistake or chose 1–2).
+Record for each exercise: the entry key it belongs to (the child key for a
+scoped entry; for a whole-topic entry, the topic key plus the use case's
+`use_case_id`, so the split can assign each score to its child), score
+(1–4), weak_points (array of short strings — only if the user made a mistake
+or chose 1–2).
 
 ---
 
@@ -480,8 +611,8 @@ matching a fixed answer.
 On first Study Mode invocation, read
 `.cowork/skills/practice-grammar/practice-grammar-study-mode.md` (skip re-reading if already
 in context). Pass to it:
-- `batch_topics`: list of grammar headers + body_text for topics in the just-completed batch
-- `user_answers`: the user's raw answers for each topic in this batch (keyed by grammar_header)
+- `batch_topics`: list of `{entry_key, parent_id, grammar_header, use_case_label, body_text}` for entries in the just-completed batch (`body_text` = the scoped section for scoped entries)
+- `user_answers`: the user's raw answers for each entry in this batch (keyed by **entry key**, not grammar_header — siblings share a grammar_header)
 - `batch_number` and `num_batches`: so Step 3 knows whether to ask "Next batch / Finish" (non-last batch) or simply end the session (last batch — the session was already saved before Study Mode was entered)
 - `is_last_batch`: boolean
 - `vocab_pool`: the session vocab pool (needed for Study Mode exercise generation)
