@@ -1,0 +1,38 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Japanese Grammar Review//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270113
+DTEND;VALUE=DATE:20270114
+SUMMARY:Japanese Grammar Review — 2 exercises
+DESCRIPTION:。。。し、。。。し - conjunction\n渡す（わたす
+ ）- to hand over
+UID:20270113-20261208T172047-1110167c@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270114
+DTEND;VALUE=DATE:20270115
+SUMMARY:Japanese Grammar Review — 4 exercises
+DESCRIPTION:寄る(よる) - to stop by\nかける - multi-use verb (hang/p
+ our, attach, lock, wear, sit, phone, trouble, time/money)\n渡る（わた
+ る）- to cross from one side to the other/ go overseas by plane or boat 
+ — To cross\n渡る（わたる）- to cross from one side to the other/ 
+ go overseas by plane or boat — To go overseas by plane or boat
+UID:20270114-20261208T172047-e76152a8@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270622
+DTEND;VALUE=DATE:20270623
+SUMMARY:Japanese Grammar Review — 1 exercise
+DESCRIPTION:だれか - someone
+UID:20270622-20261208T172047-95b866c4@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20271012
+DTEND;VALUE=DATE:20271013
+SUMMARY:Japanese Grammar Review — 1 exercise
+DESCRIPTION:行ってきます - i go and i'll come back
+UID:20271012-20261208T172047-2d954dbc@japanese-notes
+END:VEVENT
+END:VCALENDAR

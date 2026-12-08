@@ -1405,21 +1405,22 @@
     "UN4GL4::shi-shi": {
       "lesson_file": "grammar-index/grammar/shishi-conjunction.md",
       "grammar_header": "。。。し、。。。し - conjunction",
-      "last_reviewed": "2026-12-03",
-      "interval_days": 4,
-      "ease": 1.45,
-      "streak": 1,
-      "total_reviews": 7,
-      "last_score": 3,
+      "last_reviewed": "2026-12-08",
+      "interval_days": 5,
+      "ease": 1.3,
+      "streak": 2,
+      "total_reviews": 8,
+      "last_score": 2,
       "weak_points": [
-        "particle に after 近い, not の",
         "し chain broken — switched to です instead of continuing with another し",
         "し chain ended with です instead of conclusion (recurring)",
         "conclusion clause dropped after し…し",
-        "も omitted on added-reason item (コーヒーも)"
+        "も omitted on added-reason item (コーヒーも)",
+        "ので added after し…し chain"
       ],
-      "next_review": "2026-12-07",
-      "score": 3
+      "next_review": "2027-01-13",
+      "score": 2,
+      "placed_weight": 1
     },
     "UN4GL4::te-shimaimasu": {
       "lesson_file": "grammar-index/grammar/vteshimaimasu-finish-something-completely-complete-an-action.md",
@@ -2071,21 +2072,22 @@
     "UN4GL9::kakeru": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/kakeru.md",
       "grammar_header": "かける - multi-use verb (hang/pour, attach, lock, wear, sit, phone, trouble, time/money)",
-      "last_reviewed": "2026-12-03",
-      "interval_days": 4,
+      "last_reviewed": "2026-12-08",
+      "interval_days": 7,
       "ease": 1.85,
-      "streak": 1,
-      "total_reviews": 6,
-      "last_score": 2,
+      "streak": 2,
+      "total_reviews": 7,
+      "last_score": 3,
       "weak_points": [
-        "かける past かけました (not かかます)",
-        "ドアに鍵をかける — に/を swapped",
-        "worn state かけている人 (ている, no の)",
         "迷惑をかける confused with お邪魔します",
-        "Nにお金をかける (spend) not produced"
+        "Nにお金をかける (spend) not produced",
+        "Nにお金をかける (spend) — used かかる instead",
+        "迷惑をかける not produced",
+        "めがねをかけている (wear) not produced"
       ],
-      "score": 2,
-      "next_review": "2026-12-07"
+      "score": 3,
+      "next_review": "2027-01-14",
+      "placed_weight": 1
     },
     "UN4GL10::jyoukenki-ba": {
       "lesson_file": "grammar-index/grammar/joukenkei-ba-conditional-form.md",
@@ -2283,17 +2285,19 @@
     "UN4GL1::ittekimasu": {
       "lesson_file": "grammar-index/grammar/ittekimasu-go-and-come-back.md",
       "grammar_header": "行ってきます - i go and i'll come back",
-      "last_reviewed": "2026-08-14",
-      "next_review": "2026-12-07",
-      "interval_days": 110,
+      "last_reviewed": "2026-12-08",
+      "next_review": "2027-10-12",
+      "interval_days": 308,
       "ease": 2.8,
-      "streak": 4,
-      "total_reviews": 4,
-      "last_score": 4,
+      "streak": 5,
+      "total_reviews": 5,
+      "last_score": 3,
       "weak_points": [
-        "郵 vs 湯 kanji confusion (typo)"
+        "郵 vs 湯 kanji confusion (typo)",
+        "humble 行って参ります (to boss/client) not produced"
       ],
-      "score": 4
+      "score": 3,
+      "placed_weight": 1
     },
     "UN4GL1::soudesu-souda": {
       "lesson_file": "grammar-index/grammar/sou-desu-appearance-inference.md",
@@ -3832,17 +3836,18 @@
     "UN5GL11::dareka": {
       "lesson_file": "grammar-index/grammar/dareka-someone.md",
       "grammar_header": "だれか - someone",
-      "interval_days": 51,
-      "ease": 2.95,
-      "streak": 3,
-      "total_reviews": 3,
+      "interval_days": 196,
+      "ease": 3.1,
+      "streak": 4,
+      "total_reviews": 4,
       "weak_points": [
         "did not explain contrast with alternative form (だれ+name／だれも) when asked"
       ],
-      "last_reviewed": "2026-10-15",
+      "last_reviewed": "2026-12-08",
       "last_score": 4,
-      "next_review": "2026-12-07",
-      "score": 4
+      "next_review": "2027-06-22",
+      "score": 4,
+      "placed_weight": 1
     },
     "UN5GL11::daremo": {
       "lesson_file": "grammar-index/grammar/daremo-nobodu.md",
@@ -4523,35 +4528,20 @@
     "UN5GL15::watasu-to-hand-over": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/watasu-to-hand-over.md",
       "grammar_header": "渡す（わたす）- to hand over",
-      "last_reviewed": "2026-12-03",
-      "last_score": 3,
-      "score": 3,
-      "interval_days": 4,
-      "ease": 2.15,
-      "streak": 1,
-      "total_reviews": 3,
+      "last_reviewed": "2026-12-08",
+      "last_score": 2,
+      "score": 2,
+      "interval_days": 5,
+      "ease": 2.0,
+      "streak": 2,
+      "total_reviews": 4,
       "weak_points": [
         "渡す confused with 渡る (transitive hand-over vs intransitive cross)",
-        "N1にN2を渡す not produced (skipped)"
+        "N1にN2を渡す not produced (skipped)",
+        "渡して vs 渡って (used 渡る te-form)"
       ],
-      "next_review": "2026-12-07"
-    },
-    "UN5GL15::wataru-to-cross": {
-      "lesson_file": "grammar-index/grammar/vocabulary/Verbs/wataru.md",
-      "grammar_header": "渡る（わたる）- to cross from one side to the other/ go overseas by plane or boat",
-      "last_reviewed": "2026-12-03",
-      "last_score": 3,
-      "score": 3,
-      "interval_days": 4,
-      "ease": 2.15,
-      "streak": 1,
-      "total_reviews": 3,
-      "weak_points": [
-        "渡る confused with 渡す (reverse of watasu's confusion)",
-        "橋 vocab (たま ≠ はし)",
-        "N + の + とき (子供のとき)"
-      ],
-      "next_review": "2026-12-07"
+      "next_review": "2027-01-13",
+      "placed_weight": 1
     },
     "UN5GL14::vnaide-kudasai": {
       "lesson_file": "grammar-index/grammar/vnaidekudasai-please-dont-do-it.md",
@@ -4991,18 +4981,22 @@
     "UN4GL15::yoru-stop-by": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/yoru-stop-by.md",
       "grammar_header": "寄る(よる) - to stop by",
-      "interval_days": 4,
+      "interval_days": 8,
       "ease": 2.1,
-      "streak": 1,
-      "total_reviews": 4,
+      "streak": 2,
+      "total_reviews": 5,
       "weak_points": [
         "no attempt this session",
-        "おおぜいで寄って (gather) left incomplete"
+        "おおぜいで寄って (gather) left incomplete",
+        "group gathering: おおぜいで (not が)",
+        "寄る te-form 寄って (not 寄りて)",
+        "話し合う as one compound verb"
       ],
-      "last_reviewed": "2026-12-03",
+      "last_reviewed": "2026-12-08",
       "last_score": 3,
-      "next_review": "2026-12-07",
-      "score": 3
+      "next_review": "2027-01-14",
+      "score": 3,
+      "placed_weight": 1
     },
     "UN4GL15::au-match": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/au-match.md",
@@ -5314,6 +5308,58 @@
       "last_reviewed": "2026-10-21",
       "last_score": 4,
       "score": 4
+    },
+    "UN5GL15::wataru-to-cross::to-cross": {
+      "lesson_file": "grammar-index/grammar/vocabulary/Verbs/wataru.md",
+      "grammar_header": "渡る（わたる）- to cross from one side to the other/ go overseas by plane or boat",
+      "last_reviewed": "2026-12-08",
+      "score": 4,
+      "interval_days": 11,
+      "ease": 2.3,
+      "streak": 2,
+      "total_reviews": 4,
+      "weak_points": [
+        "渡る confused with 渡す (reverse of watasu's confusion)",
+        "橋 vocab (たま ≠ はし)",
+        "N + の + とき (子供のとき)",
+        "子供のころ (not ごろ)"
+      ],
+      "last_score": 4,
+      "use_case_id": "to-cross",
+      "use_case_label": "To cross",
+      "anchor": {
+        "type": "h2-numbered",
+        "text": "To cross"
+      },
+      "parent_id": "UN5GL15::wataru-to-cross",
+      "next_review": "2027-01-14",
+      "placed_weight": 1
+    },
+    "UN5GL15::wataru-to-cross::to-go-overseas-by-plane-or-boat": {
+      "lesson_file": "grammar-index/grammar/vocabulary/Verbs/wataru.md",
+      "grammar_header": "渡る（わたる）- to cross from one side to the other/ go overseas by plane or boat",
+      "last_reviewed": "2026-12-08",
+      "score": 4,
+      "interval_days": 11,
+      "ease": 2.3,
+      "streak": 2,
+      "total_reviews": 4,
+      "weak_points": [
+        "渡る confused with 渡す (reverse of watasu's confusion)",
+        "橋 vocab (たま ≠ はし)",
+        "N + の + とき (子供のとき)",
+        "N + の + とき (二十歳のとき)"
+      ],
+      "last_score": 4,
+      "use_case_id": "to-go-overseas-by-plane-or-boat",
+      "use_case_label": "To go overseas by plane or boat",
+      "anchor": {
+        "type": "h2-numbered",
+        "text": "To go overseas by plane or boat"
+      },
+      "parent_id": "UN5GL15::wataru-to-cross",
+      "next_review": "2027-01-14",
+      "placed_weight": 1
     }
   },
   "key_aliases": {
