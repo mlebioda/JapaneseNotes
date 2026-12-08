@@ -770,20 +770,22 @@
     "UN5GL3::something-is-somewhere": {
       "lesson_file": "grammar-index/grammar/something-is-somewhere.md",
       "grammar_header": "Something is somewhere",
-      "last_reviewed": "2026-07-12",
-      "interval_days": 64,
-      "ease": 2.5,
-      "streak": 4,
-      "total_reviews": 4,
+      "last_reviewed": "2026-12-08",
+      "interval_days": 208,
+      "ease": 2.65,
+      "streak": 5,
+      "total_reviews": 5,
       "last_score": 4,
       "weak_points": [
         "は/が topic marker (は not が)",
         "となり typo",
         "います vs あります for inanimate objects",
-        "P に N が pattern vs N は P に pattern (recurred)"
+        "P に N が pattern vs N は P に pattern (recurred)",
+        "二階 kanji (機械 typo)"
       ],
-      "next_review": "2026-12-08",
-      "score": 4
+      "next_review": "2027-07-04",
+      "score": 4,
+      "placed_weight": 1
     },
     "UN5GL4::years-nen": {
       "lesson_file": "grammar-index/grammar/years.md",
@@ -1269,17 +1271,18 @@
     "UN5GL7::sumu-place-ni": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/sumu-to-live.md",
       "grammar_header": "住む - to live",
-      "last_reviewed": "2026-07-12",
-      "interval_days": 64,
-      "ease": 2.5,
-      "streak": 4,
-      "total_reviews": 4,
+      "last_reviewed": "2026-12-08",
+      "interval_days": 208,
+      "ease": 2.65,
+      "streak": 5,
+      "total_reviews": 5,
       "last_score": 4,
       "weak_points": [
         "駅の近くに not 駅に近くに (use の to link 近く to place noun)"
       ],
-      "next_review": "2026-12-08",
-      "score": 4
+      "next_review": "2027-07-04",
+      "score": 4,
+      "placed_weight": 1
     },
     "UN5GL7::matsu-wo": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/matsu-to-wait.md",
@@ -1563,21 +1566,22 @@
     "UN4GL7::no-meishika": {
       "lesson_file": "grammar-index/grammar/no-meishika.md",
       "grammar_header": "の 名詞化（めいしか） - nominaliser (when word is added after an adjective or verb)",
-      "last_reviewed": "2026-09-02",
-      "interval_days": 92,
-      "ease": 2.5,
-      "streak": 5,
-      "total_reviews": 5,
-      "last_score": 3,
+      "last_reviewed": "2026-12-08",
+      "interval_days": 299,
+      "ease": 2.65,
+      "streak": 6,
+      "total_reviews": 6,
+      "last_score": 4,
       "weak_points": [
-        "V「た」+の: used present negative instead of past negative",
         "missing するの (勉強するのが)",
         "の人 instead は",
         "こと vs の contrast explanation incomplete (〜は〜することです pattern)",
-        "V「た」+の: present negative used instead of past negative (recurring)"
+        "V「た」+の: present negative used instead of past negative (recurring)",
+        "の人 instead of の (Vた+のは): recurring"
       ],
-      "score": 3,
-      "next_review": "2026-12-08"
+      "score": 4,
+      "next_review": "2027-10-03",
+      "placed_weight": 1
     },
     "UN4GL7::meishi-chuu-juu": {
       "lesson_file": "grammar-index/grammar/meishi-chuu-juu-during.md",
@@ -1824,31 +1828,37 @@
     "UN4GL3::ga-mieru": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/ga-mieru-be-visible.md",
       "grammar_header": "が + 見える - be visible",
-      "last_reviewed": "2026-07-12",
-      "next_review": "2026-12-08",
-      "interval_days": 64,
+      "last_reviewed": "2026-12-08",
+      "next_review": "2027-05-17",
+      "interval_days": 160,
       "ease": 2.5,
-      "streak": 4,
-      "total_reviews": 4,
-      "last_score": 4,
+      "streak": 5,
+      "total_reviews": 5,
+      "last_score": 3,
       "weak_points": [
         "見える (natural perception) vs 見られる (intentional potential)",
-        "見える (natural) vs 見られる (potential) — labels reversed"
+        "見える (natural) vs 見られる (potential) — labels reversed",
+        "Pから見える (not Pに)",
+        "見られる (possible if you go) not produced"
       ],
-      "score": 4
+      "score": 3,
+      "placed_weight": 1
     },
     "UN4GL3::ga-kikoeru": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/ga-kikoeru-is-heard.md",
       "grammar_header": "が + 聞こえる - is heard",
-      "last_reviewed": "2026-07-12",
-      "next_review": "2026-12-08",
-      "interval_days": 64,
-      "ease": 2.5,
-      "streak": 4,
-      "total_reviews": 4,
-      "last_score": 4,
-      "weak_points": [],
-      "score": 4
+      "last_reviewed": "2026-12-08",
+      "next_review": "2027-02-23",
+      "interval_days": 77,
+      "ease": 2.35,
+      "streak": 5,
+      "total_reviews": 5,
+      "last_score": 2,
+      "weak_points": [
+        "聞こえない (natural) vs 聞けない (potential)"
+      ],
+      "score": 2,
+      "placed_weight": 1
     },
     "UN4GL8::ukemikei-passive-form": {
       "lesson_file": "grammar-index/grammar/ukemikei-passive-form.md",
@@ -1948,19 +1958,21 @@
     "UN4GL9::nakutemo-iidesu": {
       "lesson_file": "grammar-index/grammar/nakutemoiidesu-nakutemokamaimasen-doesnt-have-to.md",
       "grammar_header": "なくてもいいです・なくてもかまいません - doesn't have to",
-      "last_reviewed": "2026-10-25",
-      "interval_days": 43,
-      "ease": 2.15,
-      "streak": 6,
-      "total_reviews": 8,
-      "last_score": 2,
+      "last_reviewed": "2026-12-08",
+      "interval_days": 1,
+      "ease": 1.95,
+      "streak": 0,
+      "total_reviews": 9,
+      "last_score": 1,
       "weak_points": [
         "しないでも→しなくても: でも wrongly attached directly to the ない stem",
         "なくてもいいです conjugation not yet automatic",
-        "なくてもいい vs なくてもかまいません（ホテル・接客→かまいません）"
+        "なくてもいい vs なくてもかまいません（ホテル・接客→かまいません）",
+        "なくてもかまいません not produced — used お書きください (request) instead"
       ],
-      "score": 2,
-      "next_review": "2026-12-08"
+      "score": 1,
+      "next_review": "2027-01-12",
+      "placed_weight": 1
     },
     "UN4GL9::nakute-wa-narimasen": {
       "lesson_file": "grammar-index/grammar/nakutehanarimasen-nakerebanarimasen-must-have-to.md",
@@ -2665,18 +2677,21 @@
     "UN4GL2::n-nara": {
       "lesson_file": "grammar-index/grammar/nnara-as-for.md",
       "grammar_header": "Nなら - as for,  jesli o tym mowa",
-      "last_reviewed": "2026-08-02",
-      "next_review": "2026-12-08",
-      "interval_days": 9,
-      "ease": 2.35,
-      "streak": 2,
-      "total_reviews": 2,
-      "last_score": 3,
+      "last_reviewed": "2026-12-08",
+      "next_review": "2027-01-13",
+      "interval_days": 27,
+      "ease": 2.5,
+      "streak": 3,
+      "total_reviews": 3,
+      "last_score": 4,
       "weak_points": [
         "Nなら topic-comment pattern - not attempted",
-        "missing と思います opinion softener"
+        "missing と思います opinion softener",
+        "と思います (いいよ思います → いいと思います)",
+        "recommendation が (店がいい)"
       ],
-      "score": 3
+      "score": 4,
+      "placed_weight": 1
     },
     "UN4GL2::ha-emphasis": {
       "lesson_file": "grammar-index/grammar/ha-contrastive-topic-marker.md",
@@ -3150,50 +3165,56 @@
     "UN4GL13::nakanaka": {
       "lesson_file": "grammar-index/grammar/vocabulary/Adverbs/nakanaka-quite.md",
       "grammar_header": "なかなか - quite",
-      "last_reviewed": "2026-08-18",
-      "next_review": "2026-12-08",
-      "interval_days": 5,
-      "ease": 2.2,
-      "streak": 2,
-      "total_reviews": 2,
-      "last_score": 2,
+      "last_reviewed": "2026-12-08",
+      "next_review": "2027-01-12",
+      "interval_days": 1,
+      "ease": 2.0,
+      "streak": 0,
+      "total_reviews": 3,
+      "last_score": 1,
       "weak_points": [
         "なかなか vs どんどん（意味の混同）",
-        "なかなか not produced (skipped) — both use cases"
+        "なかなか not produced (skipped) — both use cases",
+        "なかなか + negative (not easily) not produced"
       ],
-      "score": 2
+      "score": 1,
+      "placed_weight": 1
     },
     "UN4GL13::hotondo": {
       "lesson_file": "grammar-index/grammar/vocabulary/Adverbs/hotondo-almost-amount.md",
       "grammar_header": "ほとんど - almost (amount)",
-      "last_reviewed": "2026-08-18",
-      "next_review": "2026-12-08",
-      "interval_days": 5,
-      "ease": 2.2,
-      "streak": 2,
-      "total_reviews": 2,
-      "last_score": 2,
+      "last_reviewed": "2026-12-08",
+      "next_review": "2027-01-13",
+      "interval_days": 1,
+      "ease": 2.0,
+      "streak": 0,
+      "total_reviews": 3,
+      "last_score": 1,
       "weak_points": [
         "ほとんどない は量を表すパターン（暇がほとんどない）",
-        "ほとんど not produced (skipped) — both use cases"
+        "ほとんど not produced (skipped) — both use cases",
+        "ほとんど〜ない vs あまり〜ない"
       ],
-      "score": 2
+      "score": 1,
+      "placed_weight": 1
     },
     "UN4GL13::shiraseru": {
       "lesson_file": "grammar-index/grammar/vocabulary/Verbs/shiraseru-to-inform-let-know.md",
       "grammar_header": "知らせる（し）- to inform, let know",
-      "last_reviewed": "2026-08-18",
-      "next_review": "2026-12-08",
-      "interval_days": 5,
+      "last_reviewed": "2026-12-08",
+      "next_review": "2027-01-13",
+      "interval_days": 11,
       "ease": 2.2,
-      "streak": 2,
-      "total_reviews": 2,
-      "last_score": 2,
+      "streak": 3,
+      "total_reviews": 3,
+      "last_score": 3,
       "weak_points": [
+        "知らせる pattern not produced (skipped)",
         "知らせる vs 連絡する（動詞の選択）",
-        "知らせる pattern not produced (skipped)"
+        "NにXを知らせてください pattern"
       ],
-      "score": 2
+      "score": 3,
+      "placed_weight": 1
     },
     "UN4GL13::bun-portion": {
       "lesson_file": "grammar-index/grammar/vocabulary/Nouns/bun-portion-range.md",

@@ -1,0 +1,50 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Japanese Grammar Review//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270112
+DTEND;VALUE=DATE:20270113
+SUMMARY:Japanese Grammar Review — 2 exercises
+DESCRIPTION:なくてもいいです・なくてもかまいません - doe
+ sn't have to\nなかなか - quite
+UID:20270112-20261208T065745-da326150@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270113
+DTEND;VALUE=DATE:20270114
+SUMMARY:Japanese Grammar Review — 3 exercises
+DESCRIPTION:Nなら - as for,  jesli o tym mowa\nほとんど - almost (amo
+ unt)\n知らせる（し）- to inform, let know
+UID:20270113-20261208T065745-d957afa8@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270223
+DTEND;VALUE=DATE:20270224
+SUMMARY:Japanese Grammar Review — 1 exercise
+DESCRIPTION:が + 聞こえる - is heard
+UID:20270223-20261208T065745-0c102104@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270517
+DTEND;VALUE=DATE:20270518
+SUMMARY:Japanese Grammar Review — 1 exercise
+DESCRIPTION:が + 見える - be visible
+UID:20270517-20261208T065745-ac042202@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270704
+DTEND;VALUE=DATE:20270705
+SUMMARY:Japanese Grammar Review — 2 exercises
+DESCRIPTION:Something is somewhere\n住む - to live
+UID:20270704-20261208T065745-9d9fd3b3@japanese-notes
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20271003
+DTEND;VALUE=DATE:20271004
+SUMMARY:Japanese Grammar Review — 1 exercise
+DESCRIPTION:の 名詞化（めいしか） - nominaliser (when word is add
+ ed after an adjective or verb)
+UID:20271003-20261208T065745-bea2ad17@japanese-notes
+END:VEVENT
+END:VCALENDAR
